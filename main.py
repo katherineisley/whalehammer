@@ -42,7 +42,6 @@ def q(sql, args=()):
 
 
 def display_name(user_id):
-    # The dump stores Discord IDs but no display-name table.
     return f"Player {str(user_id)[-4:]}"
 
 
@@ -103,7 +102,7 @@ def rankings(cls: Optional[str] = Query(None)):
         raise HTTPException(400, "Unknown class")
     rows = q(
         """SELECT CAST(p.user_id AS CHAR) AS id,
-                  CONCAT('Player ', RIGHT(CAST(p.user_id AS CHAR), 4)) AS name,
+                  COALESCE(NULLIF(p.name, ''), CONCAT('Player ', RIGHT(CAST(p.user_id AS CHAR), 4))) AS name,
                   COALESCE(cd.name, CONCAT(UPPER(LEFT(pc.class_key, 1)), SUBSTRING(pc.class_key, 2))) AS class,
                   p.level, p.xp, COALESCE(SUM(db.best_score), 0) AS score,
                   CAST(p.user_id AS CHAR) AS avatar_seed,
@@ -120,7 +119,7 @@ def rankings(cls: Optional[str] = Query(None)):
              SELECT user_id, SUM(damage) AS total_damage FROM damage GROUP BY user_id
            ) od ON od.user_id = p.user_id
            WHERE (%s IS NULL OR pc.class_key = LOWER(%s))
-           GROUP BY p.user_id, p.level, p.xp, cd.name, pc.class_key
+           GROUP BY p.user_id, p.name, p.level, p.xp, cd.name, pc.class_key
            ORDER BY score DESC, p.level DESC LIMIT 100""",
         (cls, cls),
     )
@@ -132,7 +131,7 @@ def rankings(cls: Optional[str] = Query(None)):
 @app.get("/api/players/{pid}")
 def player(pid: int):
     rows = q(
-        """SELECT CAST(p.user_id AS CHAR) AS id, p.level, p.xp, p.stamina, p.hp,
+        """SELECT CAST(p.user_id AS CHAR) AS id, p.name, p.level, p.xp, p.stamina, p.hp,
                   pc.class_key, COALESCE(cd.name,
                     CONCAT(UPPER(LEFT(pc.class_key, 1)), SUBSTRING(pc.class_key, 2))) AS class,
                   cd.emoji AS class_emoji, cd.description AS class_description
@@ -145,7 +144,7 @@ def player(pid: int):
     if not rows:
         raise HTTPException(404, "Player not found")
     p = rows[0]
-    p["name"] = display_name(pid)
+    p["name"] = p["name"] or display_name(pid)
     p["hp_max"] = 100  # Current configured dungeon player HP.
     p["stamina_max"] = MAX_STAMINA
     p["xp_next"] = XP_REQUIREMENTS.get(int(p["level"]), 0)
@@ -252,7 +251,7 @@ def dungeons():
     rows = q(
         """SELECT r.dungeon_id, d.name AS dungeon, d.emoji, d.description, d.boss_name,
                   CAST(p.user_id AS CHAR) AS id,
-                  CONCAT('Player ', RIGHT(CAST(p.user_id AS CHAR), 4)) AS name,
+                  COALESCE(NULLIF(p.name, ''), CONCAT('Player ', RIGHT(CAST(p.user_id AS CHAR), 4))) AS name,
                   COALESCE(cd.name, CONCAT(UPPER(LEFT(pc.class_key, 1)), SUBSTRING(pc.class_key, 2))) AS class,
                   MAX(r.score) AS score
            FROM dungeon_state r
@@ -262,7 +261,7 @@ def dungeons():
            LEFT JOIN class_data cd ON cd.class_key = pc.class_key
            WHERE r.ended_at IS NOT NULL
            GROUP BY r.dungeon_id, d.name, d.emoji, d.description, d.boss_name,
-                    p.user_id, cd.name, pc.class_key
+                    p.user_id, p.name, cd.name, pc.class_key
            ORDER BY d.name, score DESC"""
     )
     out = {}
