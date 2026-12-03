@@ -165,7 +165,7 @@ def player(pid: int):
     )
     damage_rows = q("SELECT COALESCE(SUM(damage), 0) AS total FROM damage WHERE user_id=%s", (pid,))
     monster_rows = q("SELECT COUNT(DISTINCT mob_message_id) AS total FROM damage WHERE user_id=%s", (pid,))
-    boss_rows = q("SELECT COUNT(*) AS total FROM boss_kills_v1 WHERE user_id=%s", (pid,))
+    boss_rows = q("SELECT COUNT(*) AS total FROM boss_kills WHERE user_id=%s", (pid,))
     world_score = float(damage_rows[0]["total"] or 0)
     world_rank_rows = q(
         """SELECT COUNT(*) + 1 AS r FROM (
