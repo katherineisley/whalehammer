@@ -40,8 +40,14 @@ svg.av{display:block;image-rendering:pixelated;shape-rendering:crispEdges;backgr
 .sec{padding:18px;margin-bottom:24px}.sec h3{font-size:12px;margin:0 0 12px;color:var(--gold)}
 .line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:2px dashed var(--line)}.line:last-child{border:0}
 .err{padding:24px;text-align:center;color:var(--coral)}
+.profile-page{--profile-bg:linear-gradient(145deg,#101b31,#172744 55%,#111a2b);--name-color:var(--ac);background:var(--profile-bg);padding:20px;border:4px solid var(--line);box-shadow:0 8px 0 #060a12;margin-bottom:22px}
+.hero{display:grid;grid-template-columns:190px 1fr;gap:24px;align-items:center;padding:14px;background:linear-gradient(120deg,#192843cc,#0c1422cc);border:3px solid var(--profile-frame,var(--ac));box-shadow:inset 0 0 0 4px #0b1220,0 6px 0 #080d16}
+.portrait-wrap{display:grid;place-items:center;position:relative}.portrait{width:156px;height:156px;display:grid;place-items:center;background:var(--panel2);border:9px solid var(--avatar-frame,var(--gold));box-shadow:0 0 0 4px #080d16,0 8px 0 #080d16;image-rendering:pixelated}.portrait svg{width:100%;height:100%}.hero h2{font-size:clamp(17px,3vw,27px);margin:8px 0;color:var(--name-color);overflow-wrap:anywhere}.hero-top{display:flex;justify-content:space-between;gap:10px;align-items:start}.rank-badge{padding:9px 11px;background:var(--rank-bg,#25213d);border:3px solid var(--rank-border,#a78bfa);color:#f2d995;font:10px 'Press Start 2P',monospace;white-space:nowrap;box-shadow:0 4px 0 #080d16}.meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;color:var(--muted)}.meta .class{color:var(--ac)}.hero-bars{display:grid;grid-template-columns:1fr 1fr;gap:16px}.meter{background:#0a1120;padding:8px 10px;border:2px solid var(--line)}.meter .bar{margin:0}.meter .lbl{font-size:20px}.meter .track{height:13px}.xp-meter{margin-top:12px}.mini-label{font:8px 'Press Start 2P',monospace;color:var(--muted)}
+.section-title{display:flex;align-items:center;gap:10px;margin:0 4px 14px;color:var(--gold);font:10px 'Press Start 2P',monospace}.section-title:after{content:"";height:3px;background:var(--line);flex:1}
+.dungeon-browser{position:relative;padding:30px 16px 16px;background:#18243a;border:4px solid #536682;box-shadow:0 6px 0 #080d16;margin:4px 4px 24px}.dungeon-browser:before{content:"WHALEHAMMER://PLAYER/RECORDS";position:absolute;left:8px;right:8px;top:6px;height:17px;padding:2px 8px;background:#293956;color:#b8c8df;border:2px solid #536682;font:8px 'Press Start 2P',monospace;white-space:nowrap;overflow:hidden}.dungeon-tabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:8px}.dungeon-tab{border:2px solid #667b9a;background:#111a2a;color:#b9c7dc;padding:7px 9px;font:8px 'Press Start 2P',monospace;white-space:nowrap}.dungeon-tab.active{background:#273753;color:#f0ce83;border-bottom-color:#273753}.dungeon-content{padding:12px;background:#0e1727;border:2px solid #536682;min-height:80px}.dungeon-content .line{font-size:22px}
+.equip{display:flex;gap:13px;align-items:center;padding:12px;background:#111a2a;border:2px solid var(--gold);margin-bottom:12px}.equip-icon{width:46px;height:46px;display:grid;place-items:center;background:#302843;border:3px solid #7d6541;color:#f7c767;font:20px 'Press Start 2P',monospace}.equip-name{color:#f4cc76;font-size:23px}.split-stats{display:grid;grid-template-columns:1fr 1fr;gap:16px}.stat-list{padding:14px}.stat-list h3{font-size:9px;color:var(--ac)}.stat-list .line{font-size:22px}.subtle{font-size:18px;color:var(--muted)}
 footer{text-align:center;color:var(--muted);margin-top:28px;font-size:18px}
-@media(max-width:700px){body{font-size:20px}.row{grid-template-columns:44px 40px 1fr 70px;gap:8px}.cls,.lvl{display:none}.prof,.cols{grid-template-columns:1fr}}
+@media(max-width:700px){body{font-size:20px}.row{grid-template-columns:44px 40px 1fr 70px;gap:8px}.cls,.lvl{display:none}.prof,.cols,.hero,.split-stats{grid-template-columns:1fr}.profile-page{padding:12px}.hero{gap:14px}.portrait{width:128px;height:128px}.hero-top{align-items:center}.rank-badge{font-size:8px}.hero-bars{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -64,7 +70,7 @@ const rnd=()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296};let rects='';
 for(let y=0;y<8;y++)for(let x=0;x<4;x++){const on=(y>1&&y<7&&x>0)?rnd()>.38:(y===1&&x>1)||(y===7&&x>1&&rnd()>.5)||(x===0&&y>2&&y<6&&rnd()>.5);
 if(on)rects+=`<rect x="${x}" y="${y}" width="1" height="1"/><rect x="${7-x}" y="${y}" width="1" height="1"/>`}
 return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 8 8" aria-hidden="true"><g fill="${color}">${rects}</g><g fill="#0b1220"><rect x="2" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/></g></svg>`}
-const bar=(l,v,m,c,t)=>`<div class="bar"><div class="lbl"><span>${l}</span><span class="muted">${t}</span></div><div class="track" role="img" aria-label="${l} ${t}"><div class="fill" style="width:${Math.min(100,Math.round(v/Math.max(m,1)*100))}%;background:${c}"></div></div></div>`;
+const bar=(l,v,m,c,t)=>`<div class="bar"><div class="lbl"><span>${l}</span><span class="muted">${t}</span></div><div class="track" role="img" aria-label="${l} ${t}"><div class="fill" style="width:${m?Math.min(100,Math.round(v/Math.max(m,1)*100)):0}%;background:${c}"></div></div></div>`;
 const fail=e=>{$('#app').innerHTML=`<div class="box err">${esc(e.message)}</div>`};
 let filter='All';
 
@@ -77,25 +83,50 @@ $('#app').innerHTML=`<div class="tabs" role="group" aria-label="Filter by class"
 
 async function dungeons(){
 const d=await api('dungeons');
-$('#app').innerHTML=Object.entries(d).map(([n,b])=>`<section class="box sec"><h3>${esc(n)}</h3>${b.map((r,i)=>`<div class="line"><span><span class="px" style="font-size:11px;color:var(--gold)">#${i+1}</span> <a class="name" style="font-size:22px" href="#/player/${esc(r.id)}">${esc(r.name)}</a> <span class="muted">${esc(r.class)}</span></span><span class="score">${num(r.score)}</span></div>`).join('')}</section>`).join('')||'<div class="box err muted">No dungeon runs recorded yet.</div>'}
+$('#app').innerHTML=Object.entries(d).map(([n,b])=>`<section class="box sec"><h3>${esc(n)}</h3>${b[0]?.description?`<p class="muted">${esc(b[0].description)}<br><span style="color:var(--gold)">BOSS: ${esc(b[0].boss_name)}</span></p>`:''}${b.map((r,i)=>`<div class="line"><span><span class="px" style="font-size:11px;color:var(--gold)">#${i+1}</span> <a class="name" style="font-size:22px" href="#/player/${esc(r.id)}">${esc(r.name)}</a> <span class="muted">${esc(r.class)}</span></span><span class="score">${num(r.score)}</span></div>`).join('')}</section>`).join('')||'<div class="box err muted">No dungeon runs recorded yet.</div>'}
 
 async function profile(id){
 const d=await api('players/'+encodeURIComponent(id)),p=d.player,c=d.custom||{},s=d.stats||{};
 const ac=accent(c.accent,p.class);
-const L=[['monsters_slain','Monsters slain'],['boss_kills','Boss kills'],['deaths','Deaths'],['gold','Gold'],['normal_acc','Normal hit %'],['power_acc','Power hit %']];
-const hrs=Math.floor((s.playtime_min||0)/60);
-const maxSk=Math.max(...d.skills.map(k=>k.level),1);
+const find=(obj,keys)=>{for(const k of keys)if(obj[k]!==undefined&&obj[k]!==null)return obj[k];return 0};
+const stat=(...keys)=>find(s,keys);
+const cssColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
+const pretty=k=>k.replaceAll('_',' ').replace(/\b\w/g,ch=>ch.toUpperCase());
+const xp=Number(p.xp)||0,xpn=Number(p.xp_next)||0,stam=Number(find(p,['stamina','stam']))||0,stammax=Number(find(p,['stamina_max','stam_max']))||0;
+const killed=Number(stat('monsters_killed','monsters_slain','kills'))||0;
+const damage=Number(stat('total_damage','damage_dealt','damage'))||0;
+const unique=Number(stat('unique_bosses_killed','unique_bosses','bosses_unique'))||0;
+const getCount=(keys)=>Number(stat(...keys))||0;
+const openRank=d.open_world_rank||stat('open_world_rank','world_rank')||'—', dungeonRank=d.rank||'—';
+const pairs=(obj,exclude=[])=>Object.entries(obj).filter(([k,v])=>k!=='player_id'&&!exclude.includes(k)&&v!==null&&typeof v!=='object'&&!/^(id|name|class|level|xp|xp_next|hp|hp_max|stamina|stamina_max)$/i.test(k));
+const maxSk=Math.max(...(d.skills||[]).map(k=>k.level),1);
+const trinketRows=d.trinkets||[], trinketName=c.equipped_trinket||c.trinket_name||trinketRows[0]?.name||trinketRows[0]?.trinket||'Equipped trinket';
+const banner=String(c.banner||'').toLowerCase();
+const bannerHex=/^#[0-9a-f]{6}$/i.test(c.profile_background||'')?c.profile_background:null;
+const customBg=bannerHex?`linear-gradient(145deg,${bannerHex}55,#172744 58%,#111a2b)`:banner.includes('ember')?'linear-gradient(145deg,#542d2a,#29233a 58%,#111a2b)':banner.includes('ocean')?'linear-gradient(145deg,#174c63,#1b2c49 58%,#111a2b)':banner.includes('plain')?'linear-gradient(145deg,#202a3a,#172744 58%,#111a2b)':'linear-gradient(145deg,#101b31,#172744 55%,#111a2b)';
+const frameName=String(c.frame||'').toLowerCase();
+const frameColor=frameName.includes('gold')?'#f2a541':frameName.includes('silver')?'#cdd6e8':cssColor(c.profile_border,ac);
+const avatar=c.avatar_url?`<img src="${esc(c.avatar_url)}" alt="${esc(p.name)} avatar" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated">`:sprite(c.avatar_seed||p.name,ac,140);
+const books=(d.best||[]).map((b,i)=>`<button class="dungeon-tab ${i===0?'active':''}" data-book="${i}">${esc(b.dungeon)}</button>`).join('');
+const bookPages=(d.best||[]).map(b=>`<div class="dungeon-page"><div class="line"><span>BEST CLEAR <span class="subtle">· ${num(b.runs)} attempts</span></span><span class="score">${num(b.score)}</span></div></div>`);
+const allStats=pairs(s,['monsters_killed','monsters_slain','kills','total_damage','damage_dealt','damage','unique_bosses_killed','unique_bosses','bosses_unique']);
+const ow=allStats.filter(([k])=>/world|explor|gather|fish|harvest|playtime|travel/i.test(k));
+const ds=allStats.filter(([k])=>/dungeon|boss|monster|damage|run|death|accuracy|_acc|score/i.test(k));
 $('#app').innerHTML=`<a class="btn" href="#/" style="display:inline-block;margin:0 4px 20px">◀ Back to rankings</a>
-<section class="box prof" style="--ac:${ac}"><div>${sprite(c.avatar_seed||p.name,ac,200)}</div><div>
-<h2>${esc(p.name)}</h2>${c.title?`<p class="px" style="font-size:11px;margin:0 0 10px;color:var(--gold)">${esc(c.title)}</p>`:''}
-<p style="margin:0 0 6px"><span class="lv">LV ${p.level}</span><span style="color:${CC[p.class]}">${esc(p.class)}</span> · Rank #${d.rank}</p>
-${c.bio?`<p class="muted" style="margin:8px 0">${esc(c.bio)}</p>`:''}
-${bar('HP',p.hp,p.hp_max,'var(--coral)',p.hp+' / '+p.hp_max)}${bar('XP',p.xp,p.xp_next,'var(--teal)',num(p.xp)+' / '+num(p.xp_next))}</div></section>
-<div class="grid">${L.map(([k,l])=>`<div class="stat box"><b>${num(s[k])}</b><span class="muted">${l}</span></div>`).join('')}<div class="stat box"><b>${hrs}h</b><span class="muted">Play time</span></div><div class="stat box"><b style="color:var(--gold)">${num(d.total_score)}</b><span class="muted">Dungeon score</span></div></div>
-<div class="cols"><section class="box sec"><h3>SKILLS</h3>${d.skills.map(k=>bar(esc(k.skill),k.level,maxSk,ac,'Lv '+k.level)).join('')||'<span class="muted">No skills learned yet.</span>'}</section>
-<section class="box sec"><h3>TRINKET</h3>${d.trinkets.map(t=>`<div class="line"><span>${esc(t.stat)}</span><span style="color:var(--teal)">${esc(t.value)}</span></div>`).join('')||'<span class="muted">No trinket equipped.</span>'}</section></div>
-<section class="box sec"><h3>BEST DUNGEON SCORES</h3>${d.best.map(b=>`<div class="line"><span>${esc(b.dungeon)} <span class="muted">· ${b.runs} runs</span></span><span class="score">${num(b.score)}</span></div>`).join('')||'<span class="muted">No dungeon runs yet.</span>'}</section>
-<section class="box sec"><h3>RECENT RUNS</h3>${d.runs.map(r=>`<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.outcome||'')} · ${r.rounds_used??'-'} rounds</span></span><span class="score">${num(r.score)}</span></div>`).join('')||'<span class="muted">Nothing recorded.</span>'}</section>`;
+<div class="profile-page" style="--ac:${ac};--profile-bg:${customBg};--profile-frame:${frameColor};--avatar-frame:${cssColor(c.avatar_frame,frameColor)};--rank-border:${cssColor(c.ranking_border,'#a78bfa')};--rank-bg:${cssColor(c.ranking_background,'#25213d')};--name-color:${cssColor(c.name_color,ac)}">
+<section class="hero"><div class="portrait-wrap"><div class="portrait">${avatar}</div></div><div>
+<div class="hero-top"><div><div class="mini-label">PLAYER PROFILE // LV ${num(p.level)}</div><h2>${esc(p.name)}</h2></div><div class="rank-badge">DUNGEON<br>#${esc(dungeonRank)}</div></div>
+<div class="meta"><span class="class">${esc(p.class)}</span>${c.title?`<span>✦ ${esc(c.title)}</span>`:''}<span>OPEN WORLD RANK #${esc(openRank)}</span></div>${c.bio?`<p class="muted">${esc(c.bio)}</p>`:''}
+<div class="hero-bars"><div class="meter">${bar('HP',p.hp,p.hp_max,'var(--coral)',num(p.hp)+' / '+num(p.hp_max))}</div><div class="meter">${bar('STAMINA',stam,stammax,'var(--gold)',stammax?num(stam)+' / '+num(stammax):num(stam))}</div></div>
+<div class="xp-meter">${bar('LEVEL EXPERIENCE',xp,xpn,'var(--teal)',xpn?num(xp)+' / '+num(xpn):num(xp)+' XP')}</div></div></section>
+<h3 class="section-title">HUNTER RECORD</h3><div class="grid">
+<div class="stat box"><b>${num(killed)}</b><span class="muted">Monsters killed</span></div><div class="stat box"><b>${num(damage)}</b><span class="muted">Total damage</span></div><div class="stat box"><b>${num(unique)}</b><span class="muted">Unique bosses</span></div><div class="stat box"><b>${num(d.total_score)}</b><span class="muted">Dungeon score</span></div></div>
+<div class="split-stats"><section class="box stat-list"><h3>OPEN WORLD STATS</h3>${ow.slice(0,12).map(([k,v])=>`<div class="line"><span>${esc(pretty(k))}</span><span>${num(v)}</span></div>`).join('')||'<span class="muted">No open world stats recorded.</span>'}</section><section class="box stat-list"><h3>DUNGEON STATS</h3>${ds.slice(0,12).map(([k,v])=>`<div class="line"><span>${esc(pretty(k))}</span><span>${num(v)}</span></div>`).join('')||'<span class="muted">Dungeon stats will appear here.</span>'}</section></div>
+<h3 class="section-title">DUNGEON CLEAR ARCHIVE</h3><section class="dungeon-browser"><div class="dungeon-tabs">${books||'<span class="muted">No dungeon clears recorded.</span>'}</div><div class="dungeon-content" id="book-page">${bookPages[0]||'<span class="muted">The archive is empty.</span>'}</div></section>
+<div class="cols"><section class="box sec"><h3>CLASS FIELD NOTES</h3><div class="equip"><span class="equip-icon">${({Berserker:'⚔',Hunter:'➶',Guardian:'⬟',Tactician:'♟'})[p.class]||'✦'}</span><span class="equip-name">${esc(p.class||'Adventurer')}</span></div><span class="muted">${esc(String(p.class_description||'No class description available.').replace(/<a?:[a-zA-Z0-9_]+:\d+>/g,'').replace(/^>\s?/gm,'').replace(/^#{1,6}\s?/gm,'').trim()).replace(/\n/g,'<br>')}</span></section>
+<section class="box sec"><h3>EQUIPPED TRINKET</h3><div class="equip"><span class="equip-icon">✦</span><span class="equip-name">${esc(pretty(String(trinketName)))}</span></div>${trinketRows.map(t=>`<div class="line"><span>${esc(pretty(String(t.stat||t.name||'Stat')))}</span><span style="color:var(--teal)">${esc(t.value)}</span></div>`).join('')||'<span class="muted">No trinket stats recorded.</span>'}</section></div>
+<h3 class="section-title">RECENT EXPEDITIONS</h3><section class="box sec">${(d.runs||[]).map(r=>`<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.outcome||'')} · ${r.rounds_used??'-'} rounds</span></span><span class="score">${num(r.score)}</span></div>`).join('')||'<span class="muted">Nothing recorded.</span>'}</section></div>`;
+document.querySelectorAll('[data-book]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-book]').forEach(x=>x.classList.toggle('active',x===btn));$('#book-page').innerHTML=bookPages[Number(btn.dataset.book)]||''}));
 document.title=p.name+' · Whalehammer';scrollTo(0,0)}
 
 function route(){

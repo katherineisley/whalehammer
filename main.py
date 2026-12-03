@@ -7,11 +7,24 @@ from fastapi.staticfiles import StaticFiles
 from pymysql.cursors import DictCursor
 
 app = FastAPI(title="Whalehammer API")
-CLASSES = {"Berserker", "Hunter", "Guardian", "Tactician"}
+CLASSES = {"berserker", "hunter", "guardian", "tactician"}
+MAX_STAMINA = 10
+XP_REQUIREMENTS = {
+    1: 50,
+    2: 100,
+    3: 200,
+    4: 400,
+    5: 700,
+    6: 1100,
+    7: 1600,
+    8: 2200,
+    9: 2900,
+    10: 100000,
+}
 
 
 def q(sql, args=()):
-    """Run a read-only query and return a list of dict rows."""
+    """Run a read-only query and return a list of dictionary rows."""
     conn = pymysql.connect(
         host=os.getenv("DB_HOST", "localhost"),
         user=os.getenv("DB_USER", "whale"),
@@ -28,69 +41,235 @@ def q(sql, args=()):
         conn.close()
 
 
+def display_name(user_id):
+    # The dump stores Discord IDs but no display-name table.
+    return f"Player {str(user_id)[-4:]}"
+
+
+def cosmetics_for(user_id):
+    rows = q(
+        """SELECT e.cosmetic_type, e.cosmetic_id, c.cosmetic_name, c.description,
+                  c.image, c.custom_colour, c.emoji
+           FROM equipped_cosmetics e
+           JOIN cosmetics_inventory c
+             ON c.id = e.cosmetic_id AND c.user_id = e.user_id
+           WHERE e.user_id = %s""",
+        (user_id,),
+    )
+    custom = {"equipped": rows}
+    for row in rows:
+        kind = (row["cosmetic_type"] or "").lower()
+        if kind == "title":
+            custom["title"] = row["cosmetic_name"]
+        elif kind == "banner":
+            custom["banner"] = row["cosmetic_name"]
+            custom["banner_description"] = row["description"]
+            custom["profile_background"] = row["custom_colour"]
+        elif kind == "frame":
+            custom["frame"] = row["cosmetic_name"]
+            custom["profile_border"] = row["custom_colour"]
+        elif kind in {"avatar", "profile_pic", "avatar_frame"}:
+            if kind in {"avatar", "profile_pic"}:
+                custom["avatar_url"] = row["image"]
+            else:
+                custom["avatar_frame"] = row["custom_colour"]
+        elif kind in {"profile_border", "ranking_border", "ranking_background", "profile_background"}:
+            custom[kind] = row["custom_colour"] or row["image"]
+        elif kind in {"glow", "name", "name_color"}:
+            custom["name_color"] = row["custom_colour"]
+    return custom
+
+
+def best_dungeon_scores(user_id):
+    return q(
+        """SELECT d.dungeon_id, d.name AS dungeon, d.emoji, MAX(r.score) AS score,
+                  COUNT(*) AS runs
+           FROM dungeon_state r
+           JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
+           WHERE r.user_id = %s AND r.ended_at IS NOT NULL
+           GROUP BY d.dungeon_id, d.name, d.emoji
+           ORDER BY score DESC""",
+        (user_id,),
+    )
+
+
+def dungeon_total(best):
+    return sum(float(row["score"] or 0) for row in best)
+
+
 @app.get("/api/rankings")
 def rankings(cls: Optional[str] = Query(None)):
-    if cls and cls not in CLASSES:
+    if cls and cls.lower() not in CLASSES:
         raise HTTPException(400, "Unknown class")
-    return q(
-        """
-        SELECT CAST(p.id AS CHAR) AS id, p.name, p.class, p.level,
-               COALESCE(SUM(b.s), 0) AS score,
-               MAX(c.accent) AS accent, MAX(c.avatar_seed) AS avatar_seed, MAX(c.title) AS title
-        FROM players p
-        LEFT JOIN (SELECT player_id, MAX(score) s FROM dungeon_runs
-                   GROUP BY player_id, dungeon) b ON b.player_id = p.id
-        LEFT JOIN profile_custom c ON c.player_id = p.id
-        WHERE (%s IS NULL OR p.class = %s)
-        GROUP BY p.id, p.name, p.class, p.level
-        ORDER BY score DESC, p.level DESC LIMIT 100
-        """,
+    rows = q(
+        """SELECT CAST(p.user_id AS CHAR) AS id,
+                  CONCAT('Player ', RIGHT(CAST(p.user_id AS CHAR), 4)) AS name,
+                  COALESCE(cd.name, CONCAT(UPPER(LEFT(pc.class_key, 1)), SUBSTRING(pc.class_key, 2))) AS class,
+                  p.level, p.xp, COALESCE(SUM(db.best_score), 0) AS score,
+                  CAST(p.user_id AS CHAR) AS avatar_seed,
+                  COALESCE(MAX(od.total_damage), 0) AS open_world_score
+           FROM players p
+           LEFT JOIN player_classes pc ON pc.user_id = p.user_id
+           LEFT JOIN class_data cd ON cd.class_key = pc.class_key
+           LEFT JOIN (
+             SELECT user_id, dungeon_id, MAX(score) AS best_score
+             FROM dungeon_state WHERE ended_at IS NOT NULL
+             GROUP BY user_id, dungeon_id
+           ) db ON db.user_id = p.user_id
+           LEFT JOIN (
+             SELECT user_id, SUM(damage) AS total_damage FROM damage GROUP BY user_id
+           ) od ON od.user_id = p.user_id
+           WHERE (%s IS NULL OR pc.class_key = LOWER(%s))
+           GROUP BY p.user_id, p.level, p.xp, cd.name, pc.class_key
+           ORDER BY score DESC, p.level DESC LIMIT 100""",
         (cls, cls),
     )
+    for row in rows:
+        row["accent"] = {"Berserker": "#ff7a6b", "Hunter": "#3fd0c9", "Guardian": "#a78bfa", "Tactician": "#f2a541"}.get(row["class"], "#3fd0c9")
+    return rows
 
 
 @app.get("/api/players/{pid}")
 def player(pid: int):
-    rows = q("SELECT CAST(id AS CHAR) AS id, name, class, level, xp, xp_next, hp, hp_max FROM players WHERE id=%s", (pid,))
+    rows = q(
+        """SELECT CAST(p.user_id AS CHAR) AS id, p.level, p.xp, p.stamina, p.hp,
+                  pc.class_key, COALESCE(cd.name,
+                    CONCAT(UPPER(LEFT(pc.class_key, 1)), SUBSTRING(pc.class_key, 2))) AS class,
+                  cd.emoji AS class_emoji, cd.description AS class_description
+           FROM players p
+           LEFT JOIN player_classes pc ON pc.user_id = p.user_id
+           LEFT JOIN class_data cd ON cd.class_key = pc.class_key
+           WHERE p.user_id = %s""",
+        (pid,),
+    )
     if not rows:
         raise HTTPException(404, "Player not found")
-    stats = q("SELECT * FROM player_stats WHERE player_id=%s", (pid,))
-    custom = q("SELECT title, bio, accent, avatar_seed FROM profile_custom WHERE player_id=%s", (pid,))
-    best = q("SELECT dungeon, MAX(score) AS score, COUNT(*) AS runs FROM dungeon_runs WHERE player_id=%s GROUP BY dungeon ORDER BY score DESC", (pid,))
-    total = sum(b["score"] for b in best)
-    rank = q(
+    p = rows[0]
+    p["name"] = display_name(pid)
+    p["hp_max"] = 100  # Current configured dungeon player HP.
+    p["stamina_max"] = MAX_STAMINA
+    p["xp_next"] = XP_REQUIREMENTS.get(int(p["level"]), 0)
+
+    custom = cosmetics_for(pid)
+    best = best_dungeon_scores(pid)
+    total_score = dungeon_total(best)
+    dungeon_rank_rows = q(
         """SELECT COUNT(*) + 1 AS r FROM (
-             SELECT player_id, SUM(s) t FROM (SELECT player_id, MAX(score) s FROM dungeon_runs GROUP BY player_id, dungeon) x
-             GROUP BY player_id HAVING t > %s) y""",
-        (total,),
-    )[0]["r"]
-    stats_row = {k: v for k, v in (stats[0] if stats else {}).items() if k != "player_id"}
+             SELECT user_id, SUM(best_score) AS total FROM (
+               SELECT user_id, dungeon_id, MAX(score) AS best_score
+               FROM dungeon_state WHERE ended_at IS NOT NULL
+               GROUP BY user_id, dungeon_id
+             ) per_dungeon GROUP BY user_id HAVING total > %s
+           ) ranked""",
+        (total_score,),
+    )
+    damage_rows = q("SELECT COALESCE(SUM(damage), 0) AS total FROM damage WHERE user_id=%s", (pid,))
+    monster_rows = q("SELECT COUNT(DISTINCT mob_message_id) AS total FROM damage WHERE user_id=%s", (pid,))
+    boss_rows = q("SELECT COUNT(*) AS total FROM boss_kills_v1 WHERE user_id=%s", (pid,))
+    world_score = float(damage_rows[0]["total"] or 0)
+    world_rank_rows = q(
+        """SELECT COUNT(*) + 1 AS r FROM (
+             SELECT user_id, SUM(damage) AS total FROM damage
+             GROUP BY user_id HAVING total > %s
+           ) ranked""",
+        (world_score,),
+    )
+    dungeon_stats = q(
+        """SELECT COUNT(*) AS runs,
+                  SUM(CASE WHEN boss_current_hp <= 0 THEN 1 ELSE 0 END) AS clears,
+                  COUNT(DISTINCT CASE WHEN boss_current_hp <= 0 THEN dungeon_id END) AS unique_dungeons,
+                  COALESCE(SUM(score), 0) AS total_score
+           FROM dungeon_state WHERE user_id=%s AND ended_at IS NOT NULL""",
+        (pid,),
+    )[0]
+    log_stats = q(
+        """SELECT COALESCE(SUM(dmg_dealt), 0) AS damage_dealt,
+                  COALESCE(SUM(dmg_taken), 0) AS damage_taken,
+                  COALESCE(SUM(healed), 0) AS healed,
+                  COUNT(DISTINCT run_id) AS logged_runs
+           FROM dungeon_log WHERE user_id=%s""",
+        (pid,),
+    )[0]
+    runs = q(
+        """SELECT d.name AS dungeon, d.emoji, r.score, r.round AS rounds_used,
+                  r.player_current_hp AS hp_left, r.status AS outcome, r.ended_at AS finished_at,
+                  r.boss_current_hp <= 0 AS cleared
+           FROM dungeon_state r
+           JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
+           WHERE r.user_id=%s AND r.ended_at IS NOT NULL
+           ORDER BY r.ended_at DESC LIMIT 15""",
+        (pid,),
+    )
+    equipped = q(
+        """SELECT t.id, t.strongest_stat, t.stat1name, t.stat1value,
+                  t.stat2name, t.stat2value, t.stat3name, t.stat3value
+           FROM equipped_trinkets e
+           JOIN trinket_inventory t ON t.id=e.trinket_id AND t.user_id=e.user_id
+           WHERE e.user_id=%s LIMIT 1""",
+        (pid,),
+    )
+    trinkets = []
+    if equipped:
+        item = equipped[0]
+        for i in range(1, 4):
+            name, value = item.get(f"stat{i}name"), item.get(f"stat{i}value")
+            if name and value is not None:
+                trinkets.append({"stat": name, "value": value})
+        custom["equipped_trinket"] = item.get("strongest_stat") or "Equipped Trinket"
+    else:
+        custom["equipped_trinket"] = None
+
+    stats = {
+        "open_world_damage": world_score,
+        "open_world_monsters": monster_rows[0]["total"],
+        "open_world_bosses": boss_rows[0]["total"],
+        "monsters_killed": monster_rows[0]["total"],
+        "total_damage": world_score + float(log_stats["damage_dealt"] or 0),
+        "unique_bosses_killed": boss_rows[0]["total"],
+        "dungeon_runs": dungeon_stats["runs"] or 0,
+        "dungeon_clears": dungeon_stats["clears"] or 0,
+        "unique_dungeons_cleared": dungeon_stats["unique_dungeons"] or 0,
+        "dungeon_damage_dealt": log_stats["damage_dealt"],
+        "dungeon_damage_taken": log_stats["damage_taken"],
+        "dungeon_healing": log_stats["healed"],
+    }
     return {
-        "player": rows[0],
-        "custom": custom[0] if custom else {},
-        "stats": stats_row,
-        "skills": q("SELECT skill, level FROM skills WHERE player_id=%s ORDER BY level DESC", (pid,)),
-        "trinkets": q("SELECT stat, value FROM trinkets WHERE player_id=%s", (pid,)),
+        "player": p,
+        "custom": custom,
+        "stats": stats,
+        "skills": [],
+        "trinkets": trinkets,
         "best": best,
-        "runs": q("SELECT dungeon, score, rounds_used, hp_left, outcome, finished_at FROM dungeon_runs WHERE player_id=%s ORDER BY finished_at DESC LIMIT 15", (pid,)),
-        "total_score": total,
-        "rank": rank,
+        "runs": runs,
+        "total_score": total_score,
+        "rank": dungeon_rank_rows[0]["r"],
+        "open_world_rank": world_rank_rows[0]["r"],
     }
 
 
 @app.get("/api/dungeons")
 def dungeons():
     rows = q(
-        """SELECT r.dungeon, CAST(p.id AS CHAR) AS id, p.name, p.class, MAX(r.score) AS score
-           FROM dungeon_runs r JOIN players p ON p.id = r.player_id
-           GROUP BY r.dungeon, p.id, p.name, p.class
-           ORDER BY r.dungeon, score DESC"""
+        """SELECT r.dungeon_id, d.name AS dungeon, d.emoji, d.description, d.boss_name,
+                  CAST(p.user_id AS CHAR) AS id,
+                  CONCAT('Player ', RIGHT(CAST(p.user_id AS CHAR), 4)) AS name,
+                  COALESCE(cd.name, CONCAT(UPPER(LEFT(pc.class_key, 1)), SUBSTRING(pc.class_key, 2))) AS class,
+                  MAX(r.score) AS score
+           FROM dungeon_state r
+           JOIN players p ON p.user_id = r.user_id
+           JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
+           LEFT JOIN player_classes pc ON pc.user_id = p.user_id
+           LEFT JOIN class_data cd ON cd.class_key = pc.class_key
+           WHERE r.ended_at IS NOT NULL
+           GROUP BY r.dungeon_id, d.name, d.emoji, d.description, d.boss_name,
+                    p.user_id, cd.name, pc.class_key
+           ORDER BY d.name, score DESC"""
     )
     out = {}
-    for r in rows:
-        board = out.setdefault(r["dungeon"], [])
+    for row in rows:
+        board = out.setdefault(row["dungeon"], [])
         if len(board) < 10:
-            board.append(r)
+            board.append(row)
     return out
 
 
