@@ -102,38 +102,6 @@ header h1{font-size:15px;color:#c4ff38;text-shadow:0 0 18px #a4ed3a55}
 .dungeon-content{background:#080d0e;border-color:#39473a;border-radius:2px}
 footer{color:#849080}
 @media(max-width:700px){header:after{display:none}.profile-page:before{font-size:7px}.hero h2{font-size:15px}.section-title{font-size:9px}}
-/* Whale Song palette: deep sea blue, violet and moonlit cyan. */
-:root{--bg:#080a18;--panel:#101426;--panel2:#191e38;--line:#373657;--text:#eef0ff;--muted:#a6a8ca;--teal:#69d8ec;--gold:#c4a4ff;--coral:#ff809f;--ac:#9d8bff}
-body{background-color:#080a18;background-image:radial-gradient(ellipse at 50% -10%,#29265b66,transparent 45%),radial-gradient(#99a5ff10 .65px,transparent .8px);background-size:auto,7px 7px}
-/* Ranking rows carry the strongest pixel-game treatment. */
-.tabs .tab{font:9px 'Press Start 2P',monospace;padding:12px 14px;background:#11152a;border-color:#48436e;color:#bcbce0}
-.tabs .tab[aria-pressed=true],.tabs .tab:hover{background:#282347;border-color:#aa96ff;color:#e9dfff;box-shadow:none}
-.row{grid-template-columns:56px 48px 1fr 130px 64px 100px;gap:16px;padding:14px 16px;margin:8px 0;border:2px solid #343451;border-radius:0;background:linear-gradient(90deg,#111426,#101326 72%,#17152d);box-shadow:inset 4px 0 #7770b866}
-.row:hover{border-color:#8177bd;transform:translateY(-1px);box-shadow:inset 4px 0 #a892ff;transition:transform .15s,border-color .15s}
-.row.head{font:8px 'Press Start 2P',monospace;color:#a6acd1;letter-spacing:.04em}
-.row .rank{font:11px 'Press Start 2P',monospace;color:#aaa3ff}.r1 .rank{color:#d3b6ff}.r2 .rank{color:#b8d7ff}.r3 .rank{color:#82d9e8}
-.row .name{font:10px/1.8 'Press Start 2P',monospace;letter-spacing:-.04em;text-decoration:none;color:#edf0ff;overflow-wrap:anywhere}
-.row .name:hover{color:#90e8fb}.row .cls{font:22px/1 'VT323',monospace;color:#a9adff!important}.row .lvl{font:20px 'VT323',monospace;color:#b1b5d4}.row .score{font:11px 'Press Start 2P',monospace;color:#d4b7ff}
-.row svg.av{border:2px solid #56558a;border-radius:0;background:#151a32;image-rendering:pixelated;shape-rendering:crispEdges}
-header{border-color:#41406b;background:linear-gradient(100deg,#11152a,#111426 60%,#1d1939);box-shadow:none}
-header:after{color:#9a89ff22}header h1{color:#a99aff;text-shadow:none}
-.btn,.tab{background:#14172b;border-color:#52517d;color:#c8c9e4;box-shadow:none}
-.btn[aria-current=page],.tab[aria-pressed=true],.btn:hover{background:#29264c;border-color:#9d8bff;color:#f0eaff;box-shadow:none}
-.profile-page{border-color:var(--profile-frame,#514c7c);background-image:radial-gradient(ellipse at 86% 0%,#8c80ff10,transparent 38%),var(--profile-bg);box-shadow:none}
-.profile-page:before{border-color:#7770ae;color:#c4b6ff;background:#111326;font-size:7px}
-.hero{background:linear-gradient(110deg,#10142a,#11172b 64%,#1a1731);box-shadow:none}
-.portrait{box-shadow:none}.hero h2{text-shadow:none;color:var(--name-color)}
-.mini-label{color:#b7b0ec}.meta .class{color:#9bdbef}
-.rank-badge{background:#19172e;color:#d4bdff;box-shadow:none}
-.meter{background:#0b0e1d;border-color:#3b3a60}.fill{box-shadow:none}
-.section-title{color:#c2adff;text-shadow:none}.section-title:after{background:linear-gradient(90deg,#8d80d966,transparent)}
-.stat{background:linear-gradient(135deg,#14182d,#101326 68%,#19162c);box-shadow:inset 3px 0 #9d8bff66}.stat:after{color:#a995ff35}.stat b{color:#e7e2ff;text-shadow:none}
-.stat-list,.sec{background:linear-gradient(145deg,#14182d,#101326 75%,#18162d);box-shadow:inset 3px 0 #8780d866}
-.stat-list h3,.sec h3{color:#b8adff}.equip{background:#111529;border-color:#7770a766}.equip-icon{background:#24213e;color:#bdeeff}.equip-name{color:#d1c1ff}
-.dungeon-browser{background:linear-gradient(145deg,#14182d,#0e1223);border-color:#5d5a8d;box-shadow:none}.dungeon-browser:before{background:#171a32;border-color:#6d6a9b;color:#c6bcff}
-.dungeon-tab{background:#13172b;border-color:#4f4d78;color:#c1c4e1}.dungeon-tab.active{background:#2a2548;color:#e0d5ff;border-color:#aa97ff;box-shadow:none}
-.dungeon-content{background:#0d1121;border-color:#464566}
-@media(max-width:700px){.row{grid-template-columns:36px 40px 1fr 68px;gap:9px;padding:11px 9px}.row .name{font-size:8px}.row .rank{font-size:9px}.row .score{font-size:9px}.row .cls,.row .lvl{display:none}.row.head{grid-template-columns:36px 40px 1fr 68px;font-size:7px}}
 </style>
 </head>
 <body>
@@ -144,12 +112,12 @@ header:after{color:#9a89ff22}header h1{color:#a99aff;text-shadow:none}
 <footer>Customise your profile with the Whalehammer bot in Discord.</footer>
 </div>
 <script>
-const CC={Berserker:'#ff7f9d',Hunter:'#65d7ee',Guardian:'#a892ff',Tactician:'#829dff'};
+const CC={Berserker:'#ff7a6b',Hunter:'#3fd0c9',Guardian:'#a78bfa',Tactician:'#f2a541'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number(n||0).toLocaleString();
 const api=async p=>{const r=await fetch('/api/'+p);if(!r.ok)throw new Error(r.status===404?'Player not found.':'The server could not load this data. Try again in a moment.');return r.json()};
-const accent=(c,cls)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:(CC[cls]||'#65d7ee');
+const accent=(c,cls)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:(CC[cls]||'#3fd0c9');
 const glyph=(kind)=>{const paths={atk:'<path d="M14 3l7 7-4 4-7-7 4-4ZM4 20l9-9 2 2-9 9H4v-2Z"/>',dmg:'<path d="M13 2 4 14h6l-1 8 11-13h-7l1-7Z"/>',hit:'<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',guard:'<path d="m12 2 8 3v6c0 5-3 9-8 11-5-2-8-6-8-11V5l8-3Z"/>',class:'<path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/>'};return `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">${paths[kind]||paths.dmg}</svg>`};
 function sprite(seed,color,size){
 let h=0;for(const ch of String(seed))h=(h*31+ch.charCodeAt(0))>>>0;
