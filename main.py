@@ -46,6 +46,7 @@ def display_name(user_id):
 
 
 
+
 # ---------------------------------------------------------------- BLOCK A ---
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 ACCENTS = {"Berserker": "#d0687d", "Hunter": "#5cc0b6", "Guardian": "#9f8cf2", "Tactician": "#d8a845"}
@@ -87,6 +88,9 @@ def build_custom(rows):
             custom["title"] = row["cosmetic_name"]
         elif kind == "avatar":
             custom["avatar_url"] = (row.get("image") or None)
+        elif kind == "avatar_frame":
+            # a picture frame (image URL) wins over a plain colour frame
+            custom[kind] = (row.get("image") or "").strip() or hex_or_none(row.get("custom_colour"))
         elif kind in COLOUR_TYPES:
             custom[kind] = hex_or_none(row.get("custom_colour"))
         elif kind in PAINT_TYPES:
@@ -127,6 +131,8 @@ def cosmetics_map(user_ids):
     for row in rows:
         grouped.setdefault(str(row["user_id"]), []).append(row)
     return {uid: build_custom(r) for uid, r in grouped.items()}
+ 
+ ##--------------------------------------------------------
  
  
 
@@ -184,6 +190,7 @@ def rankings(cls: Optional[str] = Query(None)):
         row["ranking_background"] = c.get("ranking_background")
         row["ranking_border"] = c.get("ranking_border")
         row["name_color"] = c.get("name_color")
+        row["title"] = c.get("title")
     return rows
 
 

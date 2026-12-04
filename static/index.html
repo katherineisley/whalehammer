@@ -265,6 +265,45 @@
          shape-rendering: crispEdges
       }
 
+      /* picture frames: a square transparent PNG laid over the avatar. --fi = how far the avatar is inset */
+      .portrait {
+         display: block;
+         position: relative
+      }
+
+      .pic {
+         --fi: 11%;
+         position: relative
+      }
+
+      .avf.pic {
+         padding: 0;
+         background: none
+      }
+
+      .portrait.pic {
+         border: 0;
+         padding: 0;
+         background: none
+      }
+
+      .pic>.av {
+         position: absolute;
+         inset: var(--fi);
+         width: calc(100% - 2*var(--fi));
+         height: calc(100% - 2*var(--fi))
+      }
+
+      .pic>.fimg {
+         position: absolute;
+         inset: 0;
+         width: 100%;
+         height: 100%;
+         object-fit: contain;
+         image-rendering: pixelated;
+         pointer-events: none
+      }
+
       .muted {
          color: var(--muted)
       }
@@ -663,13 +702,27 @@
             grid-template-columns: 1fr
          }
       }
+
       #footer-cat .ic {
          width: 48px;
          height: 32px;
          vertical-align: middle;
          color: var(--gold);
          image-rendering: pixelated;
-         margin-right: 8px;
+         margin-right: 8px
+      }
+
+      /* ranking titles */
+      .who {
+         display: flex;
+         flex-direction: column;
+         min-width: 0
+      }
+
+      .rtitle {
+         font: 8px/1.4 'Press Start 2P', monospace;
+         color: var(--gold);
+         margin-top: 5px
       }
    </style>
 </head>
@@ -681,8 +734,9 @@
                data-nav="dungeons">Dungeons</a></nav>
       </header>
       <main id="app" aria-live="polite"></main>
-      <footer>Customise your profile with Maze in Discord. · Made by
-         @katherineisley <span id="footer-cat"></span></footer>
+<footer><div>Customise your profile with Maze in Discord · Made by @katherineisley</div>
+    <div><a href="https://discord.gg/whalesong" target="_blank">Join Whalesong</a></div>
+    <span id="footer-cat"></span></footer>
    </div>
    <script>
       /* ========= CONFIG: custom icons =========
@@ -728,34 +782,9 @@
          pawn: ['...##...', '..####..', '...##...', '..####..', '...##...', '..####..', '.######.', '.######.'],
          cross: ['...##...', '..#..#..', '.#.##.#.', '##.##.##', '##.##.##', '.#.##.#.', '..#..#..', '...##...'],
          star: ['...##...', '...##...', '########', '.######.', '..####..', '.##..##.', '##....##', '........'],
-         cat: [
-            '.#...#........',
-            '.##.##........',
-            '.#####........',
-            '#######.......',
-            '.#####.....#..',
-            '...##.......#.',
-            '..####.....#..',
-            '..#####...#...',
-            '..######..#...',
-            '..######.#....'
-         ],
+         cat: ['.#...#........', '.##.##........', '.#####........', '#######.......', '.#####.....#..', '...##.......#.', '..####.....#..', '..#####...#...', '..######..#...', '..######.#....']
       };
-      function pxIcon(n) {
-         const r = B[n] || B.gem;
-         const width = r[0].length;
-         const height = r.length;
-
-         return `<svg class="ic"
-            viewBox="0 0 ${width} ${height}"
-            aria-hidden="true">
-            <path fill="currentColor" d="${r.map((s,y)=>
-                  [...s].map((c,x)=>
-                     c === '#' ? `M${x} ${y}h1v1h-1z` : ''
-                  ).join('')
-            ).join('')}"/>
-         </svg>`;
-      }
+      function pxIcon(n) { const r = B[n] || B.gem; return `<svg class="ic" viewBox="0 0 ${r[0].length} ${r.length}" aria-hidden="true"><path fill="currentColor" d="${r.map((s, y) => [...s].map((c, x) => c === '#' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>` }
       $('#footer-cat').innerHTML = pxIcon('cat');
       /* ic(file, fallbackBitmap): uploaded image if present, else pixel icon */
       const ic = (f, fb) => { f = String(f).replace(/[^\w-]/g, ''); fb = String(fb || 'gem').replace(/[^\w]/g, ''); return `<img class="ci" src="${ICON_DIR}${f}.${ICON_EXT}" alt="" onerror="this.outerHTML=pxIcon('${fb}')">` };
@@ -778,6 +807,10 @@
          return `<svg class="av" viewBox="0 0 8 8" aria-hidden="true"><g fill="${color}">${r}</g><g fill="#120e1f"><rect x="2" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/></g></svg>`
       }
       const avatar = (u, seed, color) => url(u) ? `<img class="av" src="${esc(u)}" alt="">` : sprite(seed, color);
+      /* framed(): frame may be a #hex colour (solid border) or an image URL (picture frame overlay) */
+      const framed = (frame, inner, fb, cls) => url(frame)
+         ? `<span class="${cls} pic">${inner}<img class="fimg" src="${esc(frame)}" alt=""></span>`
+         : `<span class="${cls}" style="--af:${hex(frame, fb)}">${inner}</span>`;
       const bar = (l, i, v, m, c, t) => `<div class="bar" style="--c:${c}"><div class="lbl"><span>${i}${l}</span><span class="muted">${t}</span></div><div class="track" role="img" aria-label="${l} ${t}"><div class="fill" style="width:${m ? Math.min(100, Math.round(v / Math.max(m, 1) * 100)) : 0}%"></div></div><div class="ruler"></div></div>`;
       const win = (i, t, b) => `<section class="win"><div class="wt"><span>${i}${t}</span><span><i></i><i></i></span></div><div class="wb">${b}</div></section>`;
       const fail = e => { $('#app').innerHTML = `<div class="paper err">${esc(e.message)}</div>` };
@@ -786,10 +819,10 @@
          on each entry, they are read from that player's profile (cached) so they always match. */
       const PC = {};
       const merge = async p => {
-         if (p.avatar_url !== undefined && p.avatar_frame !== undefined) return p;
+         if (p.avatar_url !== undefined && p.avatar_frame !== undefined && p.title !== undefined) return p;
          try {
             PC[p.id] ??= api('players/' + encodeURIComponent(p.id)).then(x => x.custom || {}); const c = await PC[p.id];
-            return { ...p, avatar_url: p.avatar_url ?? c.avatar_url, avatar_seed: p.avatar_seed ?? c.avatar_seed, avatar_frame: p.avatar_frame ?? c.avatar_frame ?? c.profile_border, ranking_background: p.ranking_background ?? c.ranking_background, ranking_border: p.ranking_border ?? c.ranking_border, name_color: p.name_color ?? c.name_color, accent: p.accent ?? c.accent }
+            return { ...p, avatar_url: p.avatar_url ?? c.avatar_url, avatar_seed: p.avatar_seed ?? c.avatar_seed, avatar_frame: p.avatar_frame ?? c.avatar_frame ?? c.profile_border, ranking_background: p.ranking_background ?? c.ranking_background, ranking_border: p.ranking_border ?? c.ranking_border, name_color: p.name_color ?? c.name_color, title: p.title ?? c.title, accent: p.accent ?? c.accent }
          } catch { return p }
       };
 
@@ -799,7 +832,7 @@
          const rows = d.map((p, i) => {
             const bg = paint(p.ranking_background, .45), rb = hex(p.ranking_border, ''), nc = hex(p.name_color, '');
             const sty = (bg ? `background:${bg};--rg:rgba(18,14,31,.5);` : '') + (rb ? `--rb:${rb};` : '');
-            return `<a class="row paper r${i + 1}" style="${sty}" href="#/player/${esc(p.id)}"><span class="rank">${i < 3 ? IC.rank : ''}${i + 1}</span><span class="avf" style="--af:${hex(p.avatar_frame, accent(p.accent, p.class))}">${avatar(p.avatar_url, p.avatar_seed || p.name, accent(p.accent, p.class))}</span><span class="name"${nc ? ` style="color:${nc}"` : ''}>${esc(p.name)}</span><span class="cls" style="color:${CC[p.class] || '#9a90b8'}">${clsIcon(p.class, p.class_icon)}<span>${esc(p.class)}</span></span><span class="lvl muted">Lv ${p.level}</span><span class="score">${num(p.score)}</span></a>`
+            return `<a class="row paper r${i + 1}" style="${sty}" href="#/player/${esc(p.id)}"><span class="rank">${i < 3 ? IC.rank : ''}${i + 1}</span>${framed(p.avatar_frame, avatar(p.avatar_url, p.avatar_seed || p.name, accent(p.accent, p.class)), accent(p.accent, p.class), 'avf')}<span class="who"><span class="name"${nc ? ` style="color:${nc}"` : ''}>${esc(p.name)}</span>${p.title ? `<span class="rtitle">${esc(p.title)}</span>` : ''}</span><span class="cls" style="color:${CC[p.class] || '#9a90b8'}">${clsIcon(p.class, p.class_icon)}<span>${esc(p.class)}</span></span><span class="lvl muted">Lv ${p.level}</span><span class="score">${num(p.score)}</span></a>`
          }).join('');
          $('#app').innerHTML = `<div class="intro"><h2>RANKINGS</h2><p>${d.length} player${d.length === 1 ? '' : 's'} on the board</p></div><div class="chips" role="group" aria-label="Filter by class">${tabs}</div><div class="row head"><span>RANK</span><span></span><span>PLAYER</span><span>CLASS</span><span class="lvl">LVL</span><span class="score">SCORE</span></div>${rows || '<div class="paper err muted">No players in this class yet.</div>'}`
       }
@@ -831,7 +864,7 @@
          const cc = CC[p.class] || '#9a90b8';
          $('#app').innerHTML = `<a class="btn back" href="#/">◀ Rankings</a>
 <div class="profile" style="--ac:${ac};--bd:${bd};--af:${af};--nc:${nc};${bgp ? `--bgp:${bgp};` : ''}">
-<section class="hero"><div class="card"><div class="portrait">${avatar(c.avatar_url, c.avatar_seed || p.name, ac)}</div><div class="cname" style="color:${cc}">${clsIcon(p.class, p.class_icon)} ${esc(p.class)}</div></div><div>
+<section class="hero"><div class="card">${framed(c.avatar_frame, avatar(c.avatar_url, c.avatar_seed || p.name, ac), bd, 'portrait')}<div class="cname" style="color:${cc}">${clsIcon(p.class, p.class_icon)} ${esc(p.class)}</div></div><div>
 <h2>${esc(p.name)}</h2>
 ${c.title ? `<div class="ptitle">${esc(c.title)}</div>` : ''}
 <div class="tags"><span class="tag lv">Lv ${num(p.level)}</span><span class="tag">${IC.rank} Dungeon #${esc(dRank)}</span><span class="tag">${IC.world} World #${esc(oRank)}</span></div>
