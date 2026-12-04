@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whalehammer</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b1220;--panel:#141c2e;--panel2:#1b2640;--line:#2a3a5c;--text:#e8eefc;--muted:#9bb0d3;--teal:#3fd0c9;--gold:#f2a541;--coral:#ff7a6b;--ac:#3fd0c9;color-scheme:dark}
 *{box-sizing:border-box}
@@ -49,7 +50,6 @@ svg.av{display:block;image-rendering:pixelated;shape-rendering:crispEdges;backgr
 footer{text-align:center;color:var(--muted);margin-top:28px;font-size:18px}
 @media(max-width:700px){body{font-size:20px}.row{grid-template-columns:44px 40px 1fr 70px;gap:8px}.cls,.lvl{display:none}.prof,.cols,.hero,.split-stats{grid-template-columns:1fr}.profile-page{padding:12px}.hero{gap:14px}.portrait{width:128px;height:128px}.hero-top{align-items:center}.rank-badge{font-size:8px}.hero-bars{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Contemporary interface, with pixel styling kept as a light game accent. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 body{font:15px/1.55 'DM Sans',system-ui,sans-serif;background-color:#080d18;background-image:radial-gradient(ellipse at 15% 0%,#19364a55,transparent 42%),radial-gradient(ellipse at 90% 8%,#39305c44,transparent 38%);background-size:auto;color:#e8eefc}
 h1,h2,h3,.px,.rank,.btn,.tab,.mini-label,.rank-badge,.section-title,.dungeon-browser:before,.dungeon-tab{font-family:'Space Grotesk',sans-serif;letter-spacing:.02em}
 .wrap{max-width:1120px;padding:24px 22px 56px}.box{border:1px solid #26344b;border-radius:14px;background:linear-gradient(145deg,#121c2d,#101827);margin:0;box-shadow:0 10px 28px #02061166}
@@ -64,6 +64,44 @@ header{padding:16px 20px;border-radius:16px;margin-bottom:28px}header h1{font-si
 .section-title{font-size:12px;text-transform:uppercase;letter-spacing:.12em;margin:22px 0 12px}.section-title:after{height:1px;background:#ffffff1c}.grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 22px}.stat{padding:17px;border-radius:12px}.stat b{font:700 25px 'Space Grotesk',sans-serif;margin-bottom:2px}.stat span{font-size:13px}
 .split-stats{gap:12px}.stat-list{padding:18px;border-radius:12px}.stat-list h3,.sec h3{font-size:12px;letter-spacing:.08em;color:#7fe3dc}.stat-list .line,.line{font-size:14px;padding:9px 0;border-bottom:1px solid #ffffff12}.equip{border:1px solid #f2a54144;border-radius:11px;background:#ffffff06}.equip-icon{border:1px solid #f2a54166;border-radius:10px;font:20px 'DM Sans',sans-serif}.equip-name{font:600 16px 'Space Grotesk',sans-serif}.sec{padding:18px;border-radius:12px;margin-bottom:16px}.dungeon-browser{padding:30px 14px 14px;border:1px solid #ffffff22;border-radius:14px;box-shadow:none;margin:4px 0 22px}.dungeon-browser:before{border:1px solid #ffffff18;border-radius:7px;font:9px 'Space Grotesk',sans-serif}.dungeon-tabs{gap:7px}.dungeon-tab{border:1px solid #ffffff21;border-radius:7px;background:#111a2a;font-size:11px}.dungeon-tab.active{border-color:#f2c56a}.dungeon-content{border:1px solid #ffffff16;border-radius:10px}.err{border-radius:12px}footer{font-size:13px}
 @media(max-width:700px){.wrap{padding:16px 13px 40px}.row{grid-template-columns:34px 40px 1fr 70px;gap:9px;padding:11px}.name{font-size:16px}.cls,.lvl{display:none}.hero{grid-template-columns:1fr;text-align:center;padding:18px}.hero-top{align-items:center;text-align:left}.hero-bars{grid-template-columns:1fr}.profile-page{padding:10px}.portrait{width:112px;height:112px}.meta{justify-content:center}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rank-badge{font-size:10px}}
+/* Bring the page back toward a game HUD: ink-black surfaces, neon loot accents,
+   pixel display type and crisp framed panels, with readable body copy. */
+:root{--bg:#05080c;--panel:#0d1115;--panel2:#151d20;--line:#33433b;--text:#f1f3e9;--muted:#a2aca1;--teal:#b8f52c;--gold:#ffd65b;--coral:#ff6c68;--ac:#b8f52c}
+body{background-color:#05080c;background-image:radial-gradient(ellipse at 50% -8%,#24381566,transparent 42%),radial-gradient(#9bdc3611 .7px,transparent .8px);background-size:auto,7px 7px}
+.wrap{max-width:1120px}
+h1,h2,h3,.px,.rank,.btn,.tab,.mini-label,.rank-badge,.section-title,.dungeon-browser:before,.dungeon-tab{font-family:'Press Start 2P','Courier New',monospace;letter-spacing:0}
+body{font-family:'DM Sans',system-ui,sans-serif}
+header{position:relative;isolation:isolate;border-radius:2px;border-color:#35472b;background:linear-gradient(105deg,#101610,#0b1011 54%,#171625);box-shadow:0 0 0 1px #b8f52c22,0 12px 35px #0009}
+header:after{content:'✦';position:absolute;right:20%;top:50%;transform:translateY(-50%);color:#b8f52c33;font-size:30px;z-index:-1}
+header h1{font-size:15px;color:#c4ff38;text-shadow:0 0 18px #a4ed3a55}
+.btn,.tab{font-family:'Space Grotesk',sans-serif;background:#101614;color:#d6e4d1;border:1px solid #657d37;border-radius:2px;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));box-shadow:inset 0 0 0 1px #ffffff08}
+.btn[aria-current=page],.tab[aria-pressed=true],.btn:hover{background:#b8f52c;border-color:#b8f52c;color:#11170b;box-shadow:0 0 18px #b8f52c44}
+.row{border-radius:2px;border:1px solid #29372e;background:linear-gradient(105deg,#111713,#0d1214 60%,#14151b);box-shadow:inset 3px 0 #b8f52c55,0 8px 24px #0006}
+.row:hover{border-color:#809d44;transform:translateY(-1px);transition:transform .16s,border-color .16s}
+.row.head{background:transparent;border:0;box-shadow:none}
+.name{font-family:'Space Grotesk',sans-serif;color:#f2f4ec}.name:hover{color:#c4ff38}
+.rank{color:#c4ff38}.r1 .rank{color:#ffd65b}.r2 .rank{color:#e6edf5}.r3 .rank{color:#d49a67}
+.profile-page{border-radius:3px;border:1px solid var(--profile-frame,#58743a);background-image:radial-gradient(ellipse at 85% 0%,#9ddc2b14,transparent 38%),var(--profile-bg);box-shadow:0 0 0 1px #b8f52c13,0 18px 50px #000a;position:relative;overflow:hidden}
+.profile-page:before{content:'WHALEHAMMER  /  ADVENTURER DOSSIER';display:block;width:max-content;max-width:100%;margin:0 0 12px;padding:6px 9px;border:1px solid #b8f52c55;color:#c9ff68;background:#0a100bdd;font:8px 'Press Start 2P',monospace;letter-spacing:.03em}
+.hero{border-radius:3px;border:1px solid var(--profile-frame,var(--ac));background:linear-gradient(110deg,#0b100de8,#101821e8 64%,#191621e8);box-shadow:inset 0 0 30px #9ad52b0d}
+.portrait{border-radius:3px;border-width:3px;box-shadow:0 0 0 1px #070b08,0 0 22px #b8f52c22}
+.hero h2{font-family:'Press Start 2P',monospace;font-size:clamp(15px,2.3vw,23px);line-height:1.65;text-shadow:0 2px #000,0 0 18px #b8f52c22}
+.mini-label{color:#c2ee69}.meta .class{color:#d3ff79}
+.rank-badge{border-radius:2px;background:#141a20;color:#ffe285;box-shadow:inset 0 0 0 1px #ffffff08,0 0 18px #c8a64120}
+.meter{border-radius:2px;background:#080c0b;border-color:#43513b}.track{height:9px;background:#ffffff12;border:1px solid #ffffff18}.fill{box-shadow:0 0 12px currentColor}
+.section-title{font-size:10px;color:#c8fa57;text-shadow:0 0 15px #b8f52c22}.section-title:after{background:linear-gradient(90deg,#b8f52c66,transparent)}
+.stat{position:relative;overflow:hidden;border-radius:2px;background:linear-gradient(135deg,#121914,#0c1114 68%,#17151a);box-shadow:inset 0 0 0 1px #ffffff07,inset 3px 0 #b8f52c77,0 10px 25px #0005}
+.stat:after{content:'✦';position:absolute;right:13px;top:11px;color:#b8f52c45;font-size:14px}.stat b{color:#efffc7;text-shadow:0 0 14px #c4ff3830}
+.stat-list,.sec{border-radius:3px;background:linear-gradient(145deg,#111713,#0b1013 75%,#15141a);box-shadow:inset 3px 0 #b8f52c70,0 12px 28px #0007}
+.stat-list h3,.sec h3{font-family:'Press Start 2P',monospace;color:#c7f75f;font-size:9px;line-height:1.8}
+.line{border-bottom:1px solid #ffffff15}.line:last-child{border:0}.attribute .glyph{color:#c5f14a}
+.equip{border-radius:3px;background:#0b100e;border-color:#ad8a3d66}.equip-icon{border-radius:2px;background:#1c2419;color:#d6ff68}.equip-name{color:#f7d77a}
+.dungeon-browser{background:linear-gradient(145deg,#111814,#090e12);border:1px solid #58674b;border-radius:3px;box-shadow:inset 0 0 30px #a2db2c0b,0 12px 30px #0008}
+.dungeon-browser:before{background:#101a11;border:1px solid #697e40;color:#d7f584;border-radius:1px}
+.dungeon-tab{background:#101613;border-color:#45553d;border-radius:2px;color:#bcc8b5}.dungeon-tab.active{background:#27351b;color:#e5ff9b;border-color:#c2f44f;box-shadow:0 0 14px #b8f52c22}
+.dungeon-content{background:#080d0e;border-color:#39473a;border-radius:2px}
+footer{color:#849080}
+@media(max-width:700px){header:after{display:none}.profile-page:before{font-size:7px}.hero h2{font-size:15px}.section-title{font-size:9px}}
 </style>
 </head>
 <body>
