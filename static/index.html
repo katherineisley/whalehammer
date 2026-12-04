@@ -154,13 +154,20 @@ const bar=(l,i,v,m,c,t)=>`<div class="bar" style="--c:${c}"><div class="lbl"><sp
 const win=(i,t,b)=>`<section class="win"><div class="wt"><span>${i}${t}</span><span><i></i><i></i></span></div><div class="wb">${b}</div></section>`;
 const fail=e=>{$('#app').innerHTML=`<div class="paper err">${esc(e.message)}</div>`};
 let filter='All';
+/* Rankings use the same cosmetics as the profile. If /api/rankings doesn't send them
+   on each entry, they are read from that player's profile (cached) so they always match. */
+const PC={};
+const merge=async p=>{
+if(p.avatar_url!==undefined&&p.avatar_frame!==undefined)return p;
+try{PC[p.id]??=api('players/'+encodeURIComponent(p.id)).then(x=>x.custom||{});const c=await PC[p.id];
+return {...p,avatar_url:p.avatar_url??c.avatar_url,avatar_seed:p.avatar_seed??c.avatar_seed,avatar_frame:p.avatar_frame??c.avatar_frame??c.profile_border,ranking_background:p.ranking_background??c.ranking_background,ranking_border:p.ranking_border??c.ranking_border,name_color:p.name_color??c.name_color,accent:p.accent??c.accent}}catch{return p}};
 
 async function home(){
-const d=await api('rankings'+(filter==='All'?'':'?cls='+filter));
+const d=await Promise.all((await api('rankings'+(filter==='All'?'':'?cls='+filter))).map(merge));
 const tabs=['All',...Object.keys(CC)].map(c=>`<button class="chip" aria-pressed="${c===filter}" data-f="${c}">${c==='All'?'':clsIcon(c)}${c}</button>`).join('');
 const rows=d.map((p,i)=>{const bg=paint(p.ranking_background,.45),rb=hex(p.ranking_border,''),nc=hex(p.name_color,'');
 const sty=(bg?`background:${bg};--rg:rgba(18,14,31,.5);`:'')+(rb?`--rb:${rb};`:'');
-return `<a class="row paper r${i+1}" style="${sty}" href="#/player/${esc(p.id)}"><span class="rank">${i<3?IC.rank:''}${i+1}</span><span class="avf" style="--af:${hex(p.avatar_frame,'#43396b')}">${avatar(p.avatar_url,p.avatar_seed||p.name,accent(p.accent,p.class))}</span><span class="name"${nc?` style="color:${nc}"`:''}>${esc(p.name)}</span><span class="cls" style="color:${CC[p.class]||'#9a90b8'}">${clsIcon(p.class,p.class_icon)}<span>${esc(p.class)}</span></span><span class="lvl muted">Lv ${p.level}</span><span class="score">${num(p.score)}</span></a>`}).join('');
+return `<a class="row paper r${i+1}" style="${sty}" href="#/player/${esc(p.id)}"><span class="rank">${i<3?IC.rank:''}${i+1}</span><span class="avf" style="--af:${hex(p.avatar_frame,accent(p.accent,p.class))}">${avatar(p.avatar_url,p.avatar_seed||p.name,accent(p.accent,p.class))}</span><span class="name"${nc?` style="color:${nc}"`:''}>${esc(p.name)}</span><span class="cls" style="color:${CC[p.class]||'#9a90b8'}">${clsIcon(p.class,p.class_icon)}<span>${esc(p.class)}</span></span><span class="lvl muted">Lv ${p.level}</span><span class="score">${num(p.score)}</span></a>`}).join('');
 $('#app').innerHTML=`<div class="intro"><h2>RANKINGS</h2><p>${d.length} player${d.length===1?'':'s'} on the board</p></div><div class="chips" role="group" aria-label="Filter by class">${tabs}</div><div class="row head"><span>RANK</span><span></span><span>PLAYER</span><span>CLASS</span><span class="lvl">LVL</span><span class="score">SCORE</span></div>${rows||'<div class="paper err muted">No players in this class yet.</div>'}`}
 
 async function dungeons(){
