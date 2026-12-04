@@ -4,131 +4,174 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whalehammer</title>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b1220;--panel:#141c2e;--panel2:#1b2640;--line:#2a3a5c;--text:#e8eefc;--muted:#9bb0d3;--teal:#3fd0c9;--gold:#f2a541;--coral:#ff7a6b;--ac:#3fd0c9;color-scheme:dark}
+:root{--bg:#0a0713;--panel:#130e22;--panel2:#1c1530;--line:#2e2450;--text:#efeaff;--muted:#a79bc9;--pu:#8b5cf6;--pu2:#c4b5fd;--pink:#e879f9;--gold:#fbbf24;--coral:#fb7185;--teal:#2dd4bf;--ac:#8b5cf6;--r:16px;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:22px/1.2 'VT323','Courier New',monospace;background-image:linear-gradient(var(--panel) 1px,transparent 1px),linear-gradient(90deg,var(--panel) 1px,transparent 1px);background-size:32px 32px}
-.wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
-h1,h2,h3,.px{font-family:'Press Start 2P','Courier New',monospace;font-weight:400;line-height:1.5}
-a{color:inherit}
-.box{background:var(--panel);margin:4px;box-shadow:0 -4px 0 var(--line),0 4px 0 var(--line),-4px 0 0 var(--line),4px 0 0 var(--line)}
-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px;margin-bottom:24px}
-header h1{font-size:18px;margin:0;color:var(--teal)}
-nav{display:flex;gap:10px}
-.btn,.tab{font:10px 'Press Start 2P',monospace;padding:10px 12px;background:var(--panel2);color:var(--muted);border:0;cursor:pointer;text-decoration:none;box-shadow:0 -3px 0 var(--line),0 3px 0 var(--line),-3px 0 0 var(--line),3px 0 0 var(--line)}
-.btn[aria-current=page],.tab[aria-pressed=true],.btn:hover{background:var(--teal);color:#06201f}
-.btn:focus-visible,.tab:focus-visible,.name:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.tabs{display:flex;flex-wrap:wrap;gap:10px;margin:0 4px 20px}
-.row{display:grid;grid-template-columns:56px 48px 1fr 110px 56px 90px;align-items:center;gap:12px;padding:10px 14px;margin:10px 4px}
-.row.head{background:none;box-shadow:none;color:var(--muted);margin-bottom:0;font-size:18px}
-.r1 .rank{color:var(--gold)}.r2 .rank{color:#cdd6e8}.r3 .rank{color:#d18a57}
-.rank{font:12px 'Press Start 2P',monospace}
-.name{font-size:26px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px}
-.name:hover{color:var(--ac);text-decoration-color:var(--ac)}
-.score{text-align:right;color:var(--gold)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;background-image:radial-gradient(900px 500px at 15% -10%,#3b1d7a55,transparent),radial-gradient(700px 400px at 100% 0,#7e22ce33,transparent);background-attachment:fixed}
+h1,h2,h3,.disp{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+.num,.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px 56px}
+.ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.125em}
+.ci{width:1em;height:1em;object-fit:contain;image-rendering:pixelated}
+header{position:sticky;top:0;z-index:5;margin:0 -18px 28px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0a0713cc;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{font:700 20px 'Space Grotesk';display:flex;align-items:center;gap:10px}
+.logo i{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--pu),var(--pink));font-style:normal}
+nav{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:12px;border:1px solid var(--line)}
+nav a{padding:7px 14px;border-radius:9px;color:var(--muted);font-weight:500}
+nav a[aria-current=page]{background:var(--pu);color:#fff}
+a:focus-visible,button:focus-visible{outline:2px solid var(--pu2);outline-offset:2px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:500 14px Inter;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--pu);border-color:var(--pu);color:#fff}
+.row{display:grid;grid-template-columns:44px 48px 1fr 130px 70px 100px;align-items:center;gap:14px;padding:10px 16px;margin-bottom:8px;transition:border-color .15s,transform .15s}
+.row:hover{border-color:var(--pu);transform:translateX(3px)}
+.row.head{background:none;border:0;color:var(--muted);font-size:12px;padding-bottom:2px}.row.head:hover{transform:none}
+.rank{font:700 16px 'JetBrains Mono';color:var(--muted)}.r1 .rank{color:var(--gold)}.r2 .rank{color:#d5d0e8}.r3 .rank{color:#e09a6b}
+.r1{border-color:#fbbf2466;background:linear-gradient(90deg,#fbbf2412,var(--panel))}
+.name{font:600 17px 'Space Grotesk'}
+.cls{display:inline-flex;align-items:center;gap:7px;font-weight:500}
+.score{text-align:right;font:700 16px 'JetBrains Mono';color:var(--gold)}
+.av{width:44px;height:44px;border-radius:12px;background:var(--panel2);object-fit:cover;image-rendering:pixelated;display:block;shape-rendering:crispEdges}
 .muted{color:var(--muted)}
-svg.av{display:block;image-rendering:pixelated;shape-rendering:crispEdges;background:var(--panel2)}
-.prof{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:24px;margin-bottom:24px;border-top:8px solid var(--ac)}
-.prof h2{font-size:22px;margin:0 0 8px;color:var(--ac);word-break:break-word}
-.lv{display:inline-block;background:var(--gold);color:#1a1204;padding:4px 10px;font:11px 'Press Start 2P',monospace;margin-right:8px}
-.bar{margin:14px 0}.bar .lbl{display:flex;justify-content:space-between}
-.track{height:16px;background:var(--bg);box-shadow:0 0 0 3px var(--line)}.fill{height:100%}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:0 4px 24px}
-.stat{padding:14px}.stat b{display:block;font:400 16px 'Press Start 2P',monospace;margin-bottom:8px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-.sec{padding:18px;margin-bottom:24px}.sec h3{font-size:12px;margin:0 0 12px;color:var(--gold)}
-.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:2px dashed var(--line)}.line:last-child{border:0}
-.err{padding:24px;text-align:center;color:var(--coral)}
-.profile-page{--profile-bg:linear-gradient(145deg,#101b31,#172744 55%,#111a2b);--name-color:var(--ac);background:var(--profile-bg);padding:20px;border:4px solid var(--line);box-shadow:0 8px 0 #060a12;margin-bottom:22px}
-.hero{display:grid;grid-template-columns:190px 1fr;gap:24px;align-items:center;padding:14px;background:linear-gradient(120deg,#192843cc,#0c1422cc);border:3px solid var(--profile-frame,var(--ac));box-shadow:inset 0 0 0 4px #0b1220,0 6px 0 #080d16}
-.portrait-wrap{display:grid;place-items:center;position:relative}.portrait{width:156px;height:156px;display:grid;place-items:center;background:var(--panel2);border:9px solid var(--avatar-frame,var(--gold));box-shadow:0 0 0 4px #080d16,0 8px 0 #080d16;image-rendering:pixelated}.portrait svg{width:100%;height:100%}.hero h2{font-size:clamp(17px,3vw,27px);margin:8px 0;color:var(--name-color);overflow-wrap:anywhere}.hero-top{display:flex;justify-content:space-between;gap:10px;align-items:start}.rank-badge{padding:9px 11px;background:var(--rank-bg,#25213d);border:3px solid var(--rank-border,#a78bfa);color:#f2d995;font:10px 'Press Start 2P',monospace;white-space:nowrap;box-shadow:0 4px 0 #080d16}.meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;color:var(--muted)}.meta .class{color:var(--ac)}.hero-bars{display:grid;grid-template-columns:1fr 1fr;gap:16px}.meter{background:#0a1120;padding:8px 10px;border:2px solid var(--line)}.meter .bar{margin:0}.meter .lbl{font-size:20px}.meter .track{height:13px}.xp-meter{margin-top:12px}.mini-label{font:8px 'Press Start 2P',monospace;color:var(--muted)}
-.section-title{display:flex;align-items:center;gap:10px;margin:0 4px 14px;color:var(--gold);font:10px 'Press Start 2P',monospace}.section-title:after{content:"";height:3px;background:var(--line);flex:1}
-.dungeon-browser{position:relative;padding:30px 16px 16px;background:#18243a;border:4px solid #536682;box-shadow:0 6px 0 #080d16;margin:4px 4px 24px}.dungeon-browser:before{content:"WHALEHAMMER://PLAYER/RECORDS";position:absolute;left:8px;right:8px;top:6px;height:17px;padding:2px 8px;background:#293956;color:#b8c8df;border:2px solid #536682;font:8px 'Press Start 2P',monospace;white-space:nowrap;overflow:hidden}.dungeon-tabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:8px}.dungeon-tab{border:2px solid #667b9a;background:#111a2a;color:#b9c7dc;padding:7px 9px;font:8px 'Press Start 2P',monospace;white-space:nowrap}.dungeon-tab.active{background:#273753;color:#f0ce83;border-bottom-color:#273753}.dungeon-content{padding:12px;background:#0e1727;border:2px solid #536682;min-height:80px}.dungeon-content .line{font-size:22px}
-.equip{display:flex;gap:13px;align-items:center;padding:12px;background:#111a2a;border:2px solid var(--gold);margin-bottom:12px}.equip-icon{width:46px;height:46px;display:grid;place-items:center;background:#302843;border:3px solid #7d6541;color:#f7c767;font:20px 'Press Start 2P',monospace}.equip-name{color:#f4cc76;font-size:23px}.split-stats{display:grid;grid-template-columns:1fr 1fr;gap:16px}.stat-list{padding:14px}.stat-list h3{font-size:9px;color:var(--ac)}.stat-list .line{font-size:22px}.subtle{font-size:18px;color:var(--muted)}
-footer{text-align:center;color:var(--muted);margin-top:28px;font-size:18px}
-@media(max-width:700px){body{font-size:20px}.row{grid-template-columns:44px 40px 1fr 70px;gap:8px}.cls,.lvl{display:none}.prof,.cols,.hero,.split-stats{grid-template-columns:1fr}.profile-page{padding:12px}.hero{gap:14px}.portrait{width:128px;height:128px}.hero-top{align-items:center}.rank-badge{font-size:8px}.hero-bars{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.err{padding:28px;text-align:center;color:var(--coral)}
+.sec{padding:20px;margin-bottom:18px}.sec h3{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px;color:var(--pu2)}
+.line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}
+.title{font:700 13px 'Space Grotesk';color:var(--muted);margin:26px 4px 12px;display:flex;align-items:center;gap:10px}.title:after{content:"";flex:1;height:1px;background:var(--line)}
+/* profile */
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);margin-bottom:14px}.back:hover{color:var(--text)}
+.profile{--bd:var(--ac);--bgc:#1a1033;border:2px solid var(--bd);border-radius:24px;padding:22px;background:radial-gradient(700px 320px at 0 0,color-mix(in srgb,var(--bgc) 70%,transparent),transparent),linear-gradient(160deg,color-mix(in srgb,var(--bgc) 45%,#0a0713),#0d0919);box-shadow:0 0 0 1px #0007,0 0 50px -12px var(--bd)}
+.hero{display:grid;grid-template-columns:150px 1fr;gap:24px;align-items:center}
+.portrait{width:150px;height:150px;border-radius:26px;padding:5px;background:var(--af,var(--bd));box-shadow:0 0 30px -6px var(--af,var(--bd))}
+.portrait>*{width:100%;height:100%;border-radius:21px;object-fit:cover;image-rendering:pixelated;background:var(--panel2);display:block}
+.hero h2{font-size:clamp(26px,5vw,40px);color:var(--nc,var(--text));overflow-wrap:anywhere;line-height:1.1}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:#ffffff0f;border:1px solid #ffffff1c;font-size:13px;font-weight:500}
+.badge.lv{background:var(--gold);color:#241800;border-color:var(--gold);font-weight:700}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.bar .lbl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.track{height:9px;border-radius:9px;background:#0007;overflow:hidden}.fill{height:100%;border-radius:9px}
+.xp{grid-column:1/-1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{padding:16px;display:flex;gap:12px;align-items:center}
+.tile .ib{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,var(--c,var(--pu)) 18%,transparent);color:var(--c,var(--pu2));flex:none}
+.tile b{display:block;font:700 20px 'JetBrains Mono'}.tile span{font-size:13px;color:var(--muted)}
+.attrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.attr{display:flex;align-items:center;gap:11px;padding:11px 13px;background:#0a0713aa;border:1px solid var(--line);border-radius:12px}
+.attr .ib{font-size:20px;color:var(--c,var(--pu2))}.attr small{display:block;color:var(--muted);font-size:12px}.attr b{font:700 17px 'JetBrains Mono'}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
+.tab{padding:7px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;white-space:nowrap;font:500 13px Inter}
+.tab.on{background:var(--pu);border-color:var(--pu);color:#fff}
+.equip{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#0a0713aa;border:1px solid var(--line);margin-bottom:10px}
+.equip .ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--pu) 22%,transparent);color:var(--pu2)}
+.equip b{font:700 17px 'Space Grotesk'}
+footer{text-align:center;color:var(--muted);margin-top:36px;font-size:13px}
+@media(max-width:700px){.row{grid-template-columns:36px 44px 1fr 84px;gap:10px}.row .cls span,.lvl,.row.head .lvl{display:none}.row .cls{font-size:0}.row .cls .ic,.row .cls .ci{font-size:20px}.hero,.two{grid-template-columns:1fr}.portrait{width:120px;height:120px}.bars{grid-template-columns:1fr}.profile{padding:16px;border-radius:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="box"><h1>WHALEHAMMER</h1>
-<nav><a class="btn" href="#/" data-nav="home">Rankings</a><a class="btn" href="#/dungeons" data-nav="dungeons">Dungeons</a></nav></header>
+<header><a class="logo" href="#/"><i>⚒</i>Whalehammer</a>
+<nav><a href="#/" data-nav="home">Rankings</a><a href="#/dungeons" data-nav="dungeons">Dungeons</a></nav></header>
 <main id="app" aria-live="polite"></main>
 <footer>Customise your profile with the Whalehammer bot in Discord.</footer>
 </div>
 <script>
-const CC={Berserker:'#ff7a6b',Hunter:'#3fd0c9',Guardian:'#a78bfa',Tactician:'#f2a541'};
+const CC={Berserker:'#fb7185',Hunter:'#2dd4bf',Guardian:'#a78bfa',Tactician:'#fbbf24'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number(n||0).toLocaleString();
 const api=async p=>{const r=await fetch('/api/'+p);if(!r.ok)throw new Error(r.status===404?'Player not found.':'The server could not load this data. Try again in a moment.');return r.json()};
-const accent=(c,cls)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:(CC[cls]||'#3fd0c9');
-function sprite(seed,color,size){
-let h=0;for(const ch of String(seed))h=(h*31+ch.charCodeAt(0))>>>0;
-const rnd=()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296};let rects='';
-for(let y=0;y<8;y++)for(let x=0;x<4;x++){const on=(y>1&&y<7&&x>0)?rnd()>.38:(y===1&&x>1)||(y===7&&x>1&&rnd()>.5)||(x===0&&y>2&&y<6&&rnd()>.5);
-if(on)rects+=`<rect x="${x}" y="${y}" width="1" height="1"/><rect x="${7-x}" y="${y}" width="1" height="1"/>`}
-return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 8 8" aria-hidden="true"><g fill="${color}">${rects}</g><g fill="#0b1220"><rect x="2" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/></g></svg>`}
-const bar=(l,v,m,c,t)=>`<div class="bar"><div class="lbl"><span>${l}</span><span class="muted">${t}</span></div><div class="track" role="img" aria-label="${l} ${t}"><div class="fill" style="width:${m?Math.min(100,Math.round(v/Math.max(m,1)*100)):0}%;background:${c}"></div></div></div>`;
-const fail=e=>{$('#app').innerHTML=`<div class="box err">${esc(e.message)}</div>`};
+const hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
+const accent=(c,cls)=>hex(c,CC[cls]||'#8b5cf6');
+const url=u=>/^https?:\/\/|^\//.test(u||'')?u:'';
+/* icons (lucide-style paths) */
+const P={sword:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/>',
+flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+cross:'<circle cx="12" cy="12" r="9"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/>',
+zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+heart:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+wind:'<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+gem:'<path d="M6 3h12l4 6-10 13L2 9z"/><path d="M11 3 8 9l4 13 4-13-3-6M2 9h20"/>',
+skull:'<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2M12.5 17h-1M16 20a2 2 0 0 0 1.6-3.3 8 8 0 1 0-11.2 0A2 2 0 0 0 8 20"/>',
+trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.5-2 2-2 3.800M14 14.7V17c0 .6.5 1 1 1.200 1.200.5 2 2 2 3.800M18 2H6v7a6 6 0 0 0 12 0z"/>',
+pawn:'<circle cx="12" cy="6" r="3"/><path d="M9 22h6M10 22l1-9H8.500M14 13h-2.500M10 13l-1-3h6l-1 3"/>',
+map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]||P.gem}</svg>`;
+const CI={Berserker:'sword',Hunter:'cross',Guardian:'shield',Tactician:'pawn'};
+/* class icon: uses an image URL if the API gives one, else the built-in SVG */
+const clsIcon=(cls,u)=>url(u)?`<img class="ci" src="${esc(u)}" alt="">`:ic(CI[cls]||'gem');
+const AI=[[/atk|attack/i,'sword','#fb7185'],[/dmg|damage|power/i,'flame','#f59e0b'],[/hit|acc|aim/i,'target','#2dd4bf'],[/crit/i,'zap','#fbbf24'],[/def|armou?r|block|resist/i,'shield','#a78bfa'],[/hp|health|vital/i,'heart','#fb7185'],[/evas|dodge|speed|agil|haste/i,'wind','#38bdf8']];
+const attrIcon=k=>{const m=AI.find(a=>a[0].test(k));return m?[m[1],m[2]]:['gem','#c4b5fd']};
+const pretty=k=>k.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
+const isPct=k=>/pct|percent|rate|chance|%/i.test(k);
+const fmt=(k,v)=>isPct(k)?(Math.round(v*10)/10)+'%':num(v);
+function sprite(seed,color,size){let h=0;for(const ch of String(seed))h=(h*31+ch.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296};let r='';
+for(let y=0;y<8;y++)for(let x=0;x<4;x++){const on=(y>1&&y<7&&x>0)?rnd()>.38:(y===1&&x>1)||(y===7&&x>1&&rnd()>.5)||(x===0&&y>2&&y<6&&rnd()>.5);if(on)r+=`<rect x="${x}" y="${y}" width="1" height="1"/><rect x="${7-x}" y="${y}" width="1" height="1"/>`}
+return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 8 8" aria-hidden="true"><g fill="${color}">${r}</g><g fill="#0a0713"><rect x="2" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/></g></svg>`}
+const avatar=(u,seed,color,size)=>url(u)?`<img class="av" src="${esc(u)}" width="${size}" height="${size}" alt="">`:sprite(seed,color,size);
+const bar=(l,v,m,c,t)=>`<div class="bar"><div class="lbl"><span>${l}</span><span class="muted mono">${t}</span></div><div class="track" role="img" aria-label="${l} ${t}"><div class="fill" style="width:${m?Math.min(100,Math.round(v/Math.max(m,1)*100)):0}%;background:${c}"></div></div></div>`;
+const fail=e=>{$('#app').innerHTML=`<div class="card err">${esc(e.message)}</div>`};
 let filter='All';
-
+ 
 async function home(){
 const d=await api('rankings'+(filter==='All'?'':'?cls='+filter));
-const tabs=['All',...Object.keys(CC)].map(c=>`<button class="tab" aria-pressed="${c===filter}" data-f="${c}">${c}</button>`).join('');
-const rows=d.map((p,i)=>`<div class="row box r${i+1}"><span class="rank">#${i+1}</span>${sprite(p.avatar_seed||p.name,accent(p.accent,p.class),40)}
-<a class="name" href="#/player/${esc(p.id)}">${esc(p.name)}</a><span class="cls" style="color:${CC[p.class]}">${esc(p.class)}</span><span class="lvl">Lv ${p.level}</span><span class="score">${num(p.score)}</span></div>`).join('');
-$('#app').innerHTML=`<div class="tabs" role="group" aria-label="Filter by class">${tabs}</div><div class="row head"><span>RANK</span><span></span><span>PLAYER</span><span class="cls">CLASS</span><span class="lvl">LVL</span><span class="score">SCORE</span></div>${rows||'<div class="box err muted">No players in this class yet.</div>'}`}
-
+const tabs=['All',...Object.keys(CC)].map(c=>`<button class="chip" aria-pressed="${c===filter}" data-f="${c}">${c==='All'?'':clsIcon(c)}${c}</button>`).join('');
+const rows=d.map((p,i)=>`<a class="row card r${i+1}" href="#/player/${esc(p.id)}"><span class="rank">${i+1}</span>${avatar(p.avatar_url,p.avatar_seed||p.name,accent(p.accent,p.class),44)}<span class="name">${esc(p.name)}</span><span class="cls" style="color:${CC[p.class]||'#c4b5fd'}">${clsIcon(p.class,p.class_icon)}<span>${esc(p.class)}</span></span><span class="lvl mono muted">Lv ${p.level}</span><span class="score">${num(p.score)}</span></a>`).join('');
+$('#app').innerHTML=`<div class="chips" role="group" aria-label="Filter by class">${tabs}</div><div class="row head"><span>Rank</span><span></span><span>Player</span><span>Class</span><span class="lvl">Level</span><span class="score">Score</span></div>${rows||'<div class="card err muted">No players in this class yet.</div>'}`}
+ 
 async function dungeons(){
 const d=await api('dungeons');
-$('#app').innerHTML=Object.entries(d).map(([n,b])=>`<section class="box sec"><h3>${esc(n)}</h3>${b[0]?.description?`<p class="muted">${esc(b[0].description)}<br><span style="color:var(--gold)">BOSS: ${esc(b[0].boss_name)}</span></p>`:''}${b.map((r,i)=>`<div class="line"><span><span class="px" style="font-size:11px;color:var(--gold)">#${i+1}</span> <a class="name" style="font-size:22px" href="#/player/${esc(r.id)}">${esc(r.name)}</a> <span class="muted">${esc(r.class)}</span></span><span class="score">${num(r.score)}</span></div>`).join('')}</section>`).join('')||'<div class="box err muted">No dungeon runs recorded yet.</div>'}
-
+$('#app').innerHTML=Object.entries(d).map(([n,b])=>`<section class="card sec"><h3>${ic('skull')} ${esc(n)}</h3>${b[0]?.description?`<p class="muted" style="margin:-6px 0 12px">${esc(b[0].description)}<br><b style="color:var(--gold)">Boss: ${esc(b[0].boss_name)}</b></p>`:''}${b.map((r,i)=>`<div class="line"><span><span class="mono muted">${i+1}</span> &nbsp;<a class="name" style="font-size:16px" href="#/player/${esc(r.id)}">${esc(r.name)}</a> <span class="muted">${esc(r.class)}</span></span><span class="score">${num(r.score)}</span></div>`).join('')}</section>`).join('')||'<div class="card err muted">No dungeon runs recorded yet.</div>'}
+ 
 async function profile(id){
 const d=await api('players/'+encodeURIComponent(id)),p=d.player,c=d.custom||{},s=d.stats||{};
 const ac=accent(c.accent,p.class);
-const find=(obj,keys)=>{for(const k of keys)if(obj[k]!==undefined&&obj[k]!==null)return obj[k];return 0};
-const stat=(...keys)=>find(s,keys);
-const cssColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
-const pretty=k=>k.replaceAll('_',' ').replace(/\b\w/g,ch=>ch.toUpperCase());
-const xp=Number(p.xp)||0,xpn=Number(p.xp_next)||0,stam=Number(find(p,['stamina','stam']))||0,stammax=Number(find(p,['stamina_max','stam_max']))||0;
-const killed=Number(stat('monsters_killed','monsters_slain','kills'))||0;
-const damage=Number(stat('total_damage','damage_dealt','damage'))||0;
-const unique=Number(stat('unique_bosses_killed','unique_bosses','bosses_unique'))||0;
-const getCount=(keys)=>Number(stat(...keys))||0;
-const openRank=d.open_world_rank||stat('open_world_rank','world_rank')||'—', dungeonRank=d.rank||'—';
-const pairs=(obj,exclude=[])=>Object.entries(obj).filter(([k,v])=>k!=='player_id'&&!exclude.includes(k)&&v!==null&&typeof v!=='object'&&!/^(id|name|class|level|xp|xp_next|hp|hp_max|stamina|stamina_max)$/i.test(k));
-const maxSk=Math.max(...(d.skills||[]).map(k=>k.level),1);
-const trinketRows=d.trinkets||[], trinketName=c.equipped_trinket||c.trinket_name||trinketRows[0]?.name||trinketRows[0]?.trinket||'Equipped trinket';
-const banner=String(c.banner||'').toLowerCase();
-const bannerHex=/^#[0-9a-f]{6}$/i.test(c.profile_background||'')?c.profile_background:null;
-const customBg=bannerHex?`linear-gradient(145deg,${bannerHex}55,#172744 58%,#111a2b)`:banner.includes('ember')?'linear-gradient(145deg,#542d2a,#29233a 58%,#111a2b)':banner.includes('ocean')?'linear-gradient(145deg,#174c63,#1b2c49 58%,#111a2b)':banner.includes('plain')?'linear-gradient(145deg,#202a3a,#172744 58%,#111a2b)':'linear-gradient(145deg,#101b31,#172744 55%,#111a2b)';
-const frameName=String(c.frame||'').toLowerCase();
-const frameColor=frameName.includes('gold')?'#f2a541':frameName.includes('silver')?'#cdd6e8':cssColor(c.profile_border,ac);
-const avatar=c.avatar_url?`<img src="${esc(c.avatar_url)}" alt="${esc(p.name)} avatar" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated">`:sprite(c.avatar_seed||p.name,ac,140);
-const books=(d.best||[]).map((b,i)=>`<button class="dungeon-tab ${i===0?'active':''}" data-book="${i}">${esc(b.dungeon)}</button>`).join('');
-const bookPages=(d.best||[]).map(b=>`<div class="dungeon-page"><div class="line"><span>BEST CLEAR <span class="subtle">· ${num(b.runs)} attempts</span></span><span class="score">${num(b.score)}</span></div></div>`);
-const allStats=pairs(s,['monsters_killed','monsters_slain','kills','total_damage','damage_dealt','damage','unique_bosses_killed','unique_bosses','bosses_unique']);
-const ow=allStats.filter(([k])=>/world|explor|gather|fish|harvest|playtime|travel/i.test(k));
-const ds=allStats.filter(([k])=>/dungeon|boss|monster|damage|run|death|accuracy|_acc|score/i.test(k));
-$('#app').innerHTML=`<a class="btn" href="#/" style="display:inline-block;margin:0 4px 20px">◀ Back to rankings</a>
-<div class="profile-page" style="--ac:${ac};--profile-bg:${customBg};--profile-frame:${frameColor};--avatar-frame:${cssColor(c.avatar_frame,frameColor)};--rank-border:${cssColor(c.ranking_border,'#a78bfa')};--rank-bg:${cssColor(c.ranking_background,'#25213d')};--name-color:${cssColor(c.name_color,ac)}">
-<section class="hero"><div class="portrait-wrap"><div class="portrait">${avatar}</div></div><div>
-<div class="hero-top"><div><div class="mini-label">PLAYER PROFILE // LV ${num(p.level)}</div><h2>${esc(p.name)}</h2></div><div class="rank-badge">DUNGEON<br>#${esc(dungeonRank)}</div></div>
-<div class="meta"><span class="class">${esc(p.class)}</span>${c.title?`<span>✦ ${esc(c.title)}</span>`:''}<span>OPEN WORLD RANK #${esc(openRank)}</span></div>${c.bio?`<p class="muted">${esc(c.bio)}</p>`:''}
-<div class="hero-bars"><div class="meter">${bar('HP',p.hp,p.hp_max,'var(--coral)',num(p.hp)+' / '+num(p.hp_max))}</div><div class="meter">${bar('STAMINA',stam,stammax,'var(--gold)',stammax?num(stam)+' / '+num(stammax):num(stam))}</div></div>
-<div class="xp-meter">${bar('LEVEL EXPERIENCE',xp,xpn,'var(--teal)',xpn?num(xp)+' / '+num(xpn):num(xp)+' XP')}</div></div></section>
-<h3 class="section-title">HUNTER RECORD</h3><div class="grid">
-<div class="stat box"><b>${num(killed)}</b><span class="muted">Monsters killed</span></div><div class="stat box"><b>${num(damage)}</b><span class="muted">Total damage</span></div><div class="stat box"><b>${num(unique)}</b><span class="muted">Unique bosses</span></div><div class="stat box"><b>${num(d.total_score)}</b><span class="muted">Dungeon score</span></div></div>
-<div class="split-stats"><section class="box stat-list"><h3>OPEN WORLD STATS</h3>${ow.slice(0,12).map(([k,v])=>`<div class="line"><span>${esc(pretty(k))}</span><span>${num(v)}</span></div>`).join('')||'<span class="muted">No open world stats recorded.</span>'}</section><section class="box stat-list"><h3>DUNGEON STATS</h3>${ds.slice(0,12).map(([k,v])=>`<div class="line"><span>${esc(pretty(k))}</span><span>${num(v)}</span></div>`).join('')||'<span class="muted">Dungeon stats will appear here.</span>'}</section></div>
-<h3 class="section-title">DUNGEON CLEAR ARCHIVE</h3><section class="dungeon-browser"><div class="dungeon-tabs">${books||'<span class="muted">No dungeon clears recorded.</span>'}</div><div class="dungeon-content" id="book-page">${bookPages[0]||'<span class="muted">The archive is empty.</span>'}</div></section>
-<div class="cols"><section class="box sec"><h3>CLASS FIELD NOTES</h3><div class="equip"><span class="equip-icon">${({Berserker:'⚔',Hunter:'➶',Guardian:'⬟',Tactician:'♟'})[p.class]||'✦'}</span><span class="equip-name">${esc(p.class||'Adventurer')}</span></div><span class="muted">${esc(String(p.class_description||'No class description available.').replace(/<a?:[a-zA-Z0-9_]+:\d+>/g,'').replace(/^>\s?/gm,'').replace(/^#{1,6}\s?/gm,'').trim()).replace(/\n/g,'<br>')}</span></section>
-<section class="box sec"><h3>EQUIPPED TRINKET</h3><div class="equip"><span class="equip-icon">✦</span><span class="equip-name">${esc(pretty(String(trinketName)))}</span></div>${trinketRows.map(t=>`<div class="line"><span>${esc(pretty(String(t.stat||t.name||'Stat')))}</span><span style="color:var(--teal)">${esc(t.value)}</span></div>`).join('')||'<span class="muted">No trinket stats recorded.</span>'}</section></div>
-<h3 class="section-title">RECENT EXPEDITIONS</h3><section class="box sec">${(d.runs||[]).map(r=>`<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.outcome||'')} · ${r.rounds_used??'-'} rounds</span></span><span class="score">${num(r.score)}</span></div>`).join('')||'<span class="muted">Nothing recorded.</span>'}</section></div>`;
-document.querySelectorAll('[data-book]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-book]').forEach(x=>x.classList.toggle('active',x===btn));$('#book-page').innerHTML=bookPages[Number(btn.dataset.book)]||''}));
+const find=(o,ks)=>{for(const k of ks)if(o[k]!=null)return o[k];return 0};
+const st=(...k)=>Number(find(s,k))||0;
+const xp=Number(p.xp)||0,xpn=Number(p.xp_next)||0,stam=Number(find(p,['stamina','stam']))||0,sm=Number(find(p,['stamina_max','stam_max']))||0;
+const dRank=d.rank||'—',oRank=d.open_world_rank||s.open_world_rank||'—';
+/* attributes: d.attributes (object) first, else matching keys from stats */
+const skip=/^(player_id|id|name|class|level|xp|xp_next|hp|hp_max|stamina|stamina_max)$/i;
+const attrSrc=d.attributes&&!Array.isArray(d.attributes)?d.attributes:Object.fromEntries(Object.entries(s).filter(([k])=>/atk|attack|dmg|damage_?(pct|percent|bonus)|hit|crit|def|armou?r|evas|dodge|speed|resist/i.test(k)));
+const attrs=Object.entries(attrSrc).filter(([k,v])=>!skip.test(k)&&typeof v==='number');
+const used=new Set(['monsters_killed','monsters_slain','kills','total_damage','damage_dealt','damage','unique_bosses_killed','unique_bosses','bosses_unique',...attrs.map(a=>a[0])]);
+const rest=Object.entries(s).filter(([k,v])=>!used.has(k)&&!skip.test(k)&&v!=null&&typeof v!=='object');
+const ow=rest.filter(([k])=>/world|explor|gather|fish|harvest|playtime|travel/i.test(k)),ds=rest.filter(([k])=>!ow.some(o=>o[0]===k));
+const list=(a,e)=>a.slice(0,12).map(([k,v])=>`<div class="line"><span class="muted">${esc(pretty(k))}</span><b class="mono">${num(v)}</b></div>`).join('')||`<span class="muted">${e}</span>`;
+const tr=d.trinkets||[],tn=c.equipped_trinket||c.trinket_name||tr[0]?.name||tr[0]?.trinket||'Equipped trinket';
+const bd=hex(c.profile_border,ac),bg=hex(c.profile_background,'#1a1033'),af=hex(c.avatar_frame,bd),nc=hex(c.name_color,'#ffffff');
+const tile=(i,v,l,col)=>`<div class="card tile" style="--c:${col}"><span class="ib">${ic(i)}</span><div><b>${num(v)}</b><span>${l}</span></div></div>`;
+const best=d.best||[];
+const pages=best.map(b=>`<div class="line"><span>Best clear <span class="muted">· ${num(b.runs)} attempts</span></span><b class="score">${num(b.score)}</b></div>`);
+$('#app').innerHTML=`<a class="back" href="#/">← Rankings</a>
+<div class="profile" style="--ac:${ac};--bd:${bd};--bgc:${bg};--af:${af};--nc:${nc}">
+<section class="hero"><div class="portrait">${avatar(c.avatar_url,c.avatar_seed||p.name,ac,140)}</div><div>
+<h2>${esc(p.name)}</h2>
+<div class="badges"><span class="badge lv">Lv ${num(p.level)}</span><span class="badge" style="color:${ac}">${clsIcon(p.class,p.class_icon)} ${esc(p.class)}</span>${c.title?`<span class="badge">${esc(c.title)}</span>`:''}<span class="badge">${ic('trophy')} Dungeon #${esc(dRank)}</span><span class="badge">${ic('map')} Open world #${esc(oRank)}</span></div>
+${c.bio?`<p class="muted" style="margin:0">${esc(c.bio)}</p>`:''}
+<div class="bars">${bar('HP',p.hp,p.hp_max,'linear-gradient(90deg,#fb7185,#f43f5e)',num(p.hp)+' / '+num(p.hp_max))}${bar('Stamina',stam,sm,'linear-gradient(90deg,#fbbf24,#f59e0b)',sm?num(stam)+' / '+num(sm):num(stam))}<div class="xp">${bar('Experience',xp,xpn,'linear-gradient(90deg,#8b5cf6,#e879f9)',xpn?num(xp)+' / '+num(xpn):num(xp)+' XP')}</div></div>
+</div></section>
+<div class="title">Record</div>
+<div class="tiles">${tile('skull',st('monsters_killed','monsters_slain','kills'),'Monsters killed','#fb7185')}${tile('flame',st('total_damage','damage_dealt','damage'),'Total damage','#f59e0b')}${tile('gem',st('unique_bosses_killed','unique_bosses','bosses_unique'),'Unique bosses','#c4b5fd')}${tile('trophy',d.total_score,'Dungeon score','#fbbf24')}</div>
+<div class="title">Attributes</div>
+<section class="card sec"><div class="attrs">${attrs.map(([k,v])=>{const[i,col]=attrIcon(k);return `<div class="attr" style="--c:${col}"><span class="ib">${ic(i)}</span><div><small>${esc(pretty(k.replace(/_?(pct|percent)$/i,'')+(isPct(k)&&!/rate|chance/i.test(k)?' %':'')))}</small><b>${fmt(k,v)}</b></div></div>`}).join('')||'<span class="muted">No attributes recorded yet.</span>'}</div></section>
+<div class="two"><section class="card sec"><h3>${ic('map')} Open world</h3>${list(ow,'No open world stats recorded.')}</section><section class="card sec"><h3>${ic('skull')} Dungeons</h3>${list(ds,'Dungeon stats will appear here.')}</section></div>
+<div class="title">Dungeon clears</div>
+<section class="card sec"><div class="tabs">${best.map((b,i)=>`<button class="tab ${i?'':'on'}" data-book="${i}">${esc(b.dungeon)}</button>`).join('')||'<span class="muted">No dungeon clears recorded.</span>'}</div><div id="book">${pages[0]||''}</div></section>
+<div class="two"><section class="card sec"><h3>${clsIcon(p.class,p.class_icon)} Class notes</h3><div class="equip"><span class="ib" style="color:${CC[p.class]||'#c4b5fd'}">${clsIcon(p.class,p.class_icon)}</span><b>${esc(p.class||'Adventurer')}</b></div><span class="muted">${esc(String(p.class_description||'No class description available.').replace(/<a?:[a-zA-Z0-9_]+:\d+>/g,'').replace(/^>\s?/gm,'').replace(/^#{1,6}\s?/gm,'').trim()).replace(/\n/g,'<br>')}</span></section>
+<section class="card sec"><h3>${ic('gem')} Trinket</h3><div class="equip"><span class="ib">${ic('gem')}</span><b>${esc(pretty(String(tn)))}</b></div>${tr.map(t=>`<div class="line"><span class="muted">${esc(pretty(String(t.stat||t.name||'Stat')))}</span><b class="mono" style="color:var(--teal)">${esc(t.value)}</b></div>`).join('')||'<span class="muted">No trinket stats recorded.</span>'}</section></div>
+<div class="title">Recent expeditions</div>
+<section class="card sec">${(d.runs||[]).map(r=>`<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.outcome||'')} · ${r.rounds_used??'-'} rounds</span></span><b class="score">${num(r.score)}</b></div>`).join('')||'<span class="muted">Nothing recorded.</span>'}</section></div>`;
+document.querySelectorAll('[data-book]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-book]').forEach(x=>x.classList.toggle('on',x===b));$('#book').innerHTML=pages[+b.dataset.book]||''}));
 document.title=p.name+' · Whalehammer';scrollTo(0,0)}
-
+ 
 function route(){
 const h=location.hash.replace(/^#\/?/,''),m=h.match(/^player\/(\d+)$/);
 document.title='Whalehammer';
@@ -137,8 +180,9 @@ const nav=n=>document.querySelector(`[data-nav=${n}]`)?.setAttribute('aria-curre
 let job;
 if(m)job=profile(m[1]);else if(h==='dungeons'){nav('dungeons');job=dungeons()}else{nav('home');job=home()}
 job.catch(fail)}
-document.addEventListener('click',e=>{const t=e.target.closest('.tab');if(t){filter=t.dataset.f;home().catch(fail)}});
+document.addEventListener('click',e=>{const t=e.target.closest('.chip');if(t){filter=t.dataset.f;home().catch(fail)}});
 addEventListener('hashchange',route);route();
 </script>
 </body>
 </html>
+ 
