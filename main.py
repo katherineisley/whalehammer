@@ -1,6 +1,6 @@
 import os
 from typing import Optional
-
+import re
 import pymysql
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
@@ -45,38 +45,90 @@ def display_name(user_id):
     return f"Player {str(user_id)[-4:]}"
 
 
-def cosmetics_for(user_id):
-    rows = q(
-        """SELECT e.cosmetic_type, e.cosmetic_id, c.cosmetic_name, c.description,
-                  c.image, c.custom_colour, c.emoji
-           FROM equipped_cosmetics e
-           JOIN cosmetics_inventory c
-             ON c.id = e.cosmetic_id AND c.user_id = e.user_id
-           WHERE e.user_id = %s""",
-        (user_id,),
-    )
-    custom = {"equipped": rows}
+
+# ---------------------------------------------------------------- BLOCK A ---
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+ACCENTS = {"Berserker": "#d0687d", "Hunter": "#5cc0b6", "Guardian": "#9f8cf2", "Tactician": "#d8a845"}
+# Old / alternate type names the bot may already have stored -> canonical name
+TYPE_ALIASES = {
+    "profile_pic": "avatar",
+    "banner": "profile_background",
+    "frame": "profile_border",
+    "glow": "name_color",
+    "name": "name_color",
+}
+COLOUR_TYPES = {"avatar_frame", "profile_border", "ranking_border", "name_color"}
+PAINT_TYPES = {"profile_background", "ranking_background"}
+ 
+ 
+def hex_or_none(value):
+    return value if value and HEX.match(value) else None
+ 
+ 
+def paint_value(row):
+    """Background value: image URL, else 2-colour gradient, else single colour."""
+    image = (row.get("image") or "").strip()
+    if image:
+        return image
+    c1, c2 = hex_or_none(row.get("custom_colour")), hex_or_none(row.get("custom_colour2"))
+    if c1 and c2:
+        angle = int(row.get("gradient_angle") or 135) % 361
+        return f"linear-gradient({angle}deg,{c1},{c2})"
+    return c1
+ 
+ 
+def build_custom(rows):
+    """Turn equipped cosmetic rows into the `custom` dict the website reads."""
+    custom = {}
     for row in rows:
         kind = (row["cosmetic_type"] or "").lower()
+        kind = TYPE_ALIASES.get(kind, kind)
         if kind == "title":
             custom["title"] = row["cosmetic_name"]
-        elif kind == "banner":
-            custom["banner"] = row["cosmetic_name"]
-            custom["banner_description"] = row["description"]
-            custom["profile_background"] = row["custom_colour"]
-        elif kind == "frame":
-            custom["frame"] = row["cosmetic_name"]
-            custom["profile_border"] = row["custom_colour"]
-        elif kind in {"avatar", "profile_pic", "avatar_frame"}:
-            if kind in {"avatar", "profile_pic"}:
-                custom["avatar_url"] = row["image"]
-            else:
-                custom["avatar_frame"] = row["custom_colour"]
-        elif kind in {"profile_border", "ranking_border", "ranking_background", "profile_background"}:
-            custom[kind] = row["custom_colour"] or row["image"]
-        elif kind in {"glow", "name", "name_color"}:
-            custom["name_color"] = row["custom_colour"]
+        elif kind == "avatar":
+            custom["avatar_url"] = (row.get("image") or None)
+        elif kind in COLOUR_TYPES:
+            custom[kind] = hex_or_none(row.get("custom_colour"))
+        elif kind in PAINT_TYPES:
+            custom[kind] = paint_value(row)
     return custom
+ 
+ 
+COSMETIC_COLS = """e.user_id, e.cosmetic_type, c.cosmetic_name, c.description, c.image,
+                   c.custom_colour, c.custom_colour2, c.gradient_angle, c.emoji"""
+ 
+ 
+def cosmetics_for(user_id):
+    rows = q(
+        f"""SELECT {COSMETIC_COLS}
+            FROM equipped_cosmetics e
+            JOIN cosmetics_inventory c
+              ON c.id = e.cosmetic_id AND c.user_id = e.user_id
+            WHERE e.user_id = %s""",
+        (user_id,),
+    )
+    return build_custom(rows)
+ 
+ 
+def cosmetics_map(user_ids):
+    """One query for many players -> {str(user_id): custom dict}. Used by rankings."""
+    if not user_ids:
+        return {}
+    marks = ",".join(["%s"] * len(user_ids))
+    rows = q(
+        f"""SELECT {COSMETIC_COLS}
+            FROM equipped_cosmetics e
+            JOIN cosmetics_inventory c
+              ON c.id = e.cosmetic_id AND c.user_id = e.user_id
+            WHERE e.user_id IN ({marks})""",
+        tuple(user_ids),
+    )
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(str(row["user_id"]), []).append(row)
+    return {uid: build_custom(r) for uid, r in grouped.items()}
+ 
+ 
 
 
 def best_dungeon_scores(user_id):
@@ -123,8 +175,15 @@ def rankings(cls: Optional[str] = Query(None)):
            ORDER BY score DESC, p.level DESC LIMIT 100""",
         (cls, cls),
     )
+    cmap = cosmetics_map([int(r["id"]) for r in rows])
     for row in rows:
-        row["accent"] = {"Berserker": "#ff7a6b", "Hunter": "#3fd0c9", "Guardian": "#a78bfa", "Tactician": "#f2a541"}.get(row["class"], "#3fd0c9")
+        c = cmap.get(row["id"], {})
+        row["accent"] = ACCENTS.get(row["class"], "#5cc0b6")
+        row["avatar_url"] = c.get("avatar_url")
+        row["avatar_frame"] = c.get("avatar_frame") or c.get("profile_border")
+        row["ranking_background"] = c.get("ranking_background")
+        row["ranking_border"] = c.get("ranking_border")
+        row["name_color"] = c.get("name_color")
     return rows
 
 
