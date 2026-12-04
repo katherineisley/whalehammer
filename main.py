@@ -66,7 +66,6 @@ def cosmetics_for(user_id):
             custom["profile_background"] = row["custom_colour"]
         elif kind == "frame":
             custom["frame"] = row["cosmetic_name"]
-            custom["frame_colour"] = row["custom_colour"]
             custom["profile_border"] = row["custom_colour"]
         elif kind in {"avatar", "profile_pic", "avatar_frame"}:
             if kind in {"avatar", "profile_pic"}:
@@ -146,10 +145,6 @@ def player(pid: int):
         raise HTTPException(404, "Player not found")
     p = rows[0]
     p["name"] = p["name"] or display_name(pid)
-    # Discord's custom emoji notation includes a stable CDN image id.
-    class_emoji = p.get("class_emoji") or ""
-    if class_emoji.startswith("<") and class_emoji.endswith(">") and class_emoji.rsplit(":", 1)[-1][:-1].isdigit():
-        p["class_icon_url"] = "https://cdn.discordapp.com/emojis/" + class_emoji.rsplit(":", 1)[-1][:-1] + ".png"
     p["hp_max"] = 100  # Current configured dungeon player HP.
     p["stamina_max"] = MAX_STAMINA
     p["xp_next"] = XP_REQUIREMENTS.get(int(p["level"]), 0)
