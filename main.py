@@ -149,7 +149,7 @@ def open_world_stats(level, class_key, t, boss_kills):
     c = (q("SELECT * FROM class_stats_openworld WHERE class_key=%s", (class_key,)) or [None])[0]
     if not c:
         return []
-    s = (q("SELECT * FROM skill_stats_openworld WHERE skill_id=%s", (c.get("skill_id"),)) or [{}])[0]
+    s = (q("SELECT * FROM skill_stats_openworld WHERE id=%s", (c.get("skill_id"),)) or [{}])[0]
     f = lambda v: float(v or 0)
     atk = 5 + level
     base = f(c.get("dmg")) * (1 + t.get("dmg_pct", 0) / 100)
