@@ -887,7 +887,7 @@ ${c.bio ? `<p class="muted" style="margin:0 0 8px">${esc(c.bio)}</p>` : ''}
 <div class="sub">HUNTER RECORD</div>
 <div class="tiles">${tile(IC.kills, st('monsters_killed', 'monsters_slain', 'kills'), 'Monsters killed', '#d0687d')}${tile(IC.damage, st('total_damage', 'damage_dealt', 'damage'), 'Total damage', '#d8a845')}${tile(IC.boss, st('unique_bosses_killed', 'unique_bosses', 'bosses_unique'), 'Unique bosses', '#9f8cf2')}${tile(IC.score, d.total_score, 'Dungeon score', '#5cc0b6')}</div>
 <div class="sub">COMBAT ATTRIBUTES</div>
-${win(IC.world, 'Open world attributes', `<div class="attrs">${al(d.open_world_attributes, 'No attributes yet.')}</div>`)}
+<div class="two">${win(IC.world, 'Open world attributes', `<div class="attrs">${al(d.open_world_attributes, 'No attributes yet.')}</div>`)}${win(IC.dungeon, 'Dungeon attributes', `<div class="attrs">${al(d.dungeon_attributes, 'No attributes yet.')}</div>`)}</div>
 <div class="two">${win(IC.world, 'Open world', list(ow, 'No open world stats recorded.'))}${win(IC.dungeon, 'Dungeons', list(ds, 'Dungeon stats will appear here.'))}</div>
 ${win(IC.clears, 'Dungeon clears', `<div class="tabs">${best.map((b, i) => `<button class="tab ${i ? '' : 'on'}" data-book="${i}">${esc(b.dungeon)}</button>`).join('') || '<span class="muted">No dungeon clears recorded.</span>'}</div><div id="book">${pages[0] || ''}</div>`)}
 ${win(IC.score, 'Achievements', `<div class="achlist">${ach.map(a => `<div class="ach"><span class="ib">${IC.score}</span><div><b>${esc(a.title)}</b><span>${esc(a.description)}</span></div></div>`).join('') || '<span class="muted">No achievements yet.</span>'}</div>`)}

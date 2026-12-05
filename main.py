@@ -8,7 +8,7 @@ from pymysql.cursors import DictCursor
 
 app = FastAPI(title="Whalehammer API")
 CLASSES = {"berserker", "hunter", "guardian", "tactician"}
-MAX_STAMINA = 10
+MAX_STAMINA = 20
 XP_REQUIREMENTS = {
     1: 50,
     2: 100,
