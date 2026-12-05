@@ -603,14 +603,14 @@
          display: flex;
          align-items: center;
          gap: 10px;
-         padding: 9px 0;
+         padding: 4px 0;
          border-bottom: 1px dashed var(--line)
       }
 
       .attr .ib {
-         width: 32px;
-         height: 32px;
-         font-size: 20px
+         width: 18px;
+         height: 18px;
+         font-size: 8px
       }
 
       .attr .dots {
@@ -744,8 +744,7 @@
                data-nav="dungeons">Dungeons</a></nav>
       </header>
       <main id="app" aria-live="polite"></main>
-<footer><div>Customise your profile with Maze in Discord · Made by @katherineisley</div>
-    <div><a href="https://discord.gg/whalesong" target="_blank">Join Whalesong</a></div>
+<footer><div>Customise your profile with Maze in Discord · Made by @katherineisley · <a href="https://discord.gg/whalesong" target="_blank">Join Whalesong</a></div>
     <span id="footer-cat"></span></footer>
    </div>
    <script>
@@ -887,13 +886,13 @@ ${c.bio ? `<p class="muted" style="margin:0 0 8px">${esc(c.bio)}</p>` : ''}
 <div class="sub">HUNTER RECORD</div>
 <div class="tiles">${tile(IC.kills, st('monsters_killed', 'monsters_slain', 'kills'), 'Monsters killed', '#d0687d')}${tile(IC.damage, st('total_damage', 'damage_dealt', 'damage'), 'Total damage', '#d8a845')}${tile(IC.boss, st('unique_bosses_killed', 'unique_bosses', 'bosses_unique'), 'Unique bosses', '#9f8cf2')}${tile(IC.score, d.total_score, 'Dungeon score', '#5cc0b6')}</div>
 <div class="sub">COMBAT ATTRIBUTES</div>
-<div class="two">${win(IC.world, 'Open world attributes', `<div class="attrs">${al(d.open_world_attributes, 'No attributes yet.')}</div>`)}${win(IC.dungeon, 'Dungeon attributes', `<div class="attrs">${al(d.dungeon_attributes, 'No attributes yet.')}</div>`)}</div>
-<div class="two">${win(IC.world, 'Open world', list(ow, 'No open world stats recorded.'))}${win(IC.dungeon, 'Dungeons', list(ds, 'Dungeon stats will appear here.'))}</div>
-${win(IC.clears, 'Dungeon clears', `<div class="tabs">${best.map((b, i) => `<button class="tab ${i ? '' : 'on'}" data-book="${i}">${esc(b.dungeon)}</button>`).join('') || '<span class="muted">No dungeon clears recorded.</span>'}</div><div id="book">${pages[0] || ''}</div>`)}
+<div class="two">${win(IC.world, 'Open World Attributes', `<div class="attrs">${al(d.open_world_attributes, 'No attributes yet.')}</div>`)}${win(IC.dungeon, 'Dungeon Attributes', `<div class="attrs">${al(d.dungeon_attributes, 'No attributes yet.')}</div>`)}</div>
+<div class="two">${win(IC.world, 'Open World', list(ow, 'No open world stats recorded.'))}${win(IC.dungeon, 'Dungeons', list(ds, 'Dungeon stats will appear here.'))}</div>
+${win(IC.clears, 'Dungeon Clears', `<div class="tabs">${best.map((b, i) => `<button class="tab ${i ? '' : 'on'}" data-book="${i}">${esc(b.dungeon)}</button>`).join('') || '<span class="muted">No dungeon clears recorded.</span>'}</div><div id="book">${pages[0] || ''}</div>`)}
 ${win(IC.score, 'Achievements', `<div class="achlist">${ach.map(a => `<div class="ach"><span class="ib">${IC.score}</span><div><b>${esc(a.title)}</b><span>${esc(a.description)}</span></div></div>`).join('') || '<span class="muted">No achievements yet.</span>'}</div>`)}
-<div class="two">${win(clsIcon(p.class, p.class_icon), 'Class notes', `<div class="equip" style="border-color:${cc}"><span class="ib" style="--c:${cc}">${clsIcon(p.class, p.class_icon)}</span><b>${esc(p.class || 'Adventurer')}</b></div><span class="muted">${esc(String(p.class_description || 'No class description available.').replace(/<a?:[a-zA-Z0-9_]+:\d+>/g, '').replace(/^>\s?/gm, '').replace(/^#{1,6}\s?/gm, '').trim()).replace(/\n/g, '<br>')}</span>`)}
+<div class="two">${win(clsIcon(p.class, p.class_icon), 'Class Notes', `<div class="equip" style="border-color:${cc}"><span class="ib" style="--c:${cc}">${clsIcon(p.class, p.class_icon)}</span><b>${esc(p.class || 'Adventurer')}</b></div><span class="muted">${esc(String(p.class_description || 'No class description available.').replace(/<a?:[a-zA-Z0-9_]+:\d+>/g, '').replace(/^>\s?/gm, '').replace(/^#{1,6}\s?/gm, '').trim()).replace(/\n/g, '<br>')}</span>`)}
 ${win(IC.trinket, 'Trinket', `<div class="equip"><span class="ib">${IC.trinket}</span><b>${esc(pretty(String(tn)))}</b></div>${tr.map(t => `<div class="line"><span class="muted">${esc(t.name)}</span><b style="color:var(--teal)">${esc(sv(t))}</b></div>`).join('') || '<span class="muted">No trinket stats recorded.</span>'}`)}</div>
-${win(IC.exped, 'Recent expeditions', (d.runs || []).map(r => `<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.class || '')} · ${esc(r.outcome || '')} · ${r.rounds_used ?? '-'} rounds</span></span><b class="score">${num(r.score)}</b></div>`).join('') || '<span class="muted">Nothing recorded.</span>')}</div>`;
+${win(IC.exped, 'Recent Expeditions', (d.runs || []).map(r => `<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.class || '')} · ${esc(r.outcome || '')} · ${r.rounds_used ?? '-'} rounds</span></span><b class="score">${num(r.score)}</b></div>`).join('') || '<span class="muted">Nothing recorded.</span>')}</div>`;
          document.title = p.name + ' · Whalehammer'; scrollTo(0, 0)
       }
 
