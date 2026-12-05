@@ -134,25 +134,71 @@ def cosmetics_map(user_ids):
  
  ##--------------------------------------------------------
  
- 
+def max_hp(level):
+    return 100 + (int(level) - 1) * 5
 
+
+OW_CFG  = {
+    "base_hit_attack": 70, "base_hit_power": 50, "hit_cap": 90, "power_mult": 5
+}
+
+MAX_UNIQUE_BOSS_HIT_BONUS = 10
+
+
+def open_world_stats(level, class_key, t, boss_kills):
+    c = (q("SELECT * FROM class_data WHERE class_key=%s", (class_key,)) or [None])[0]
+    if not c:
+        return []
+    s = (q("SELECT * FROM skill_data WHERE skill_id=%s", (c.get("skill_id"),)) or [{}])[0]
+    f = lambda v: float(v or 0)
+    atk = 5 + level
+    base = f(c.get("dmg")) * (1 + t.get("dmg_pct", 0) / 100)
+    boss = min(boss_kills, MAX_UNIQUE_BOSS_HIT_BONUS)
+    hit = lambda *parts: min(sum(parts), OW_CFG["hit_cap"])
+    na_hit = f(c.get("hit_bonus")) + t.get("hit_na", 0) + boss
+
+    rows = [
+        ("Max HP", max_hp(level), ""),
+        ("Attack", atk, ""),
+        ("Normal Attack Damage", base * atk, ""),
+        ("Power Attack Damage",
+         OW_CFG["power_mult"] * (f(c.get("power_mult_bonus")) or 1)
+         * (1 + t.get("pa_dmg_pct", 0) / 100) * base * atk, ""),
+        ("Skill Damage", base * atk * (f(s.get("dmg_bonus")) + 1) * (f(s.get("bonus")) + 1), ""),
+        ("Normal Hit Chance", hit(OW_CFG["base_hit_attack"], na_hit), "%"),
+        ("Power Hit Chance", hit(OW_CFG["base_hit_power"], f(c.get("hit_bonus")),
+                                 f(c.get("hit_power_bonus")), t.get("hit_pa", 0), boss), "%"),
+        ("Skill Hit Chance", hit(OW_CFG["base_hit_attack"], na_hit, f(s.get("hit_bonus"))), "%"),
+        ("Lifesteal", (f(c.get("lifesteal_mult")) or 1) + t.get("lifesteal", 0), "HP/hit"),
+        ("Damage Reduction", t.get("dmg_red", 0), "%"),
+    ]
+    return [{"label": l, "value": round(v, 1), "unit": u} for l, v, u in rows]
+
+
+CLASS_NAME = "COALESCE(cd.name, CONCAT(UPPER(LEFT(r.class_key,1)), SUBSTRING(r.class_key,2)))"
 
 def best_dungeon_scores(user_id):
-    return q(
-        """SELECT d.dungeon_id, d.name AS dungeon, d.emoji, MAX(r.score) AS score,
-                  COUNT(*) AS runs
-           FROM dungeon_state r
-           JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
-           WHERE r.user_id = %s AND r.ended_at IS NOT NULL
-           GROUP BY d.dungeon_id, d.name, d.emoji
-           ORDER BY score DESC""",
+    rows = q(
+        f"""SELECT d.dungeon_id, d.name AS dungeon, d.emoji, r.score, {CLASS_NAME} AS class
+            FROM dungeon_state r
+            JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
+            LEFT JOIN class_data cd ON cd.class_key = r.class_key
+            WHERE r.user_id = %s AND r.ended_at IS NOT NULL
+            ORDER BY r.score DESC, r.ended_at DESC""",
         (user_id,),
     )
-
+    best = {}
+    for r in rows:
+        if r["dungeon_id"] in best:
+            best[r["dungeon_id"]]["runs"] += 1
+        else:
+            best[r["dungeon_id"]] = {**r, "runs": 1}
+    return sorted(best.values(), key=lambda b: -float(b["score"] or 0))
 
 def dungeon_total(best):
     return sum(float(row["score"] or 0) for row in best)
-
+def stat_meta():
+    return {r["stat"]: r for r in q("SELECT stat, name, unit FROM stat_data")}
 
 @app.get("/api/rankings")
 def rankings(cls: Optional[str] = Query(None)):
@@ -178,7 +224,7 @@ def rankings(cls: Optional[str] = Query(None)):
            ) od ON od.user_id = p.user_id
            WHERE (%s IS NULL OR pc.class_key = LOWER(%s))
            GROUP BY p.user_id, p.name, p.level, p.xp, cd.name, pc.class_key
-           ORDER BY score DESC, p.level DESC LIMIT 100""",
+           ORDER BY p.level DESC, p.xp DESC, p.user_id LIMIT 100""",
         (cls, cls),
     )
     cmap = cosmetics_map([int(r["id"]) for r in rows])
@@ -211,7 +257,7 @@ def player(pid: int):
         raise HTTPException(404, "Player not found")
     p = rows[0]
     p["name"] = p["name"] or display_name(pid)
-    p["hp_max"] = 100  # Current configured dungeon player HP.
+    p["hp_max"] = max_hp(p["level"])
     p["stamina_max"] = MAX_STAMINA
     p["xp_next"] = XP_REQUIREMENTS.get(int(p["level"]), 0)
 
@@ -256,13 +302,14 @@ def player(pid: int):
         (pid,),
     )[0]
     runs = q(
-        """SELECT d.name AS dungeon, d.emoji, r.score, r.round AS rounds_used,
-                  r.player_current_hp AS hp_left, r.status AS outcome, r.ended_at AS finished_at,
-                  r.boss_current_hp <= 0 AS cleared
-           FROM dungeon_state r
-           JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
-           WHERE r.user_id=%s AND r.ended_at IS NOT NULL
-           ORDER BY r.ended_at DESC LIMIT 15""",
+        f"""SELECT d.name AS dungeon, d.emoji, r.score, r.round AS rounds_used,
+                   r.status AS outcome, r.ended_at AS finished_at,
+                   {CLASS_NAME} AS class
+            FROM dungeon_state r
+            JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
+            LEFT JOIN class_data cd ON cd.class_key = r.class_key
+            WHERE r.user_id=%s AND r.ended_at IS NOT NULL
+            ORDER BY r.ended_at DESC LIMIT 15""",
         (pid,),
     )
     equipped = q(
@@ -273,17 +320,42 @@ def player(pid: int):
            WHERE e.user_id=%s LIMIT 1""",
         (pid,),
     )
-    trinkets = []
+    meta = stat_meta()
+    trinkets, t = [], {}
     if equipped:
         item = equipped[0]
         for i in range(1, 4):
-            name, value = item.get(f"stat{i}name"), item.get(f"stat{i}value")
-            if name and value is not None:
-                trinkets.append({"stat": name, "value": value})
-        custom["equipped_trinket"] = item.get("strongest_stat") or "Equipped Trinket"
+            key, value = item.get(f"stat{i}name"), item.get(f"stat{i}value")
+            if key and value is not None:
+                m = meta.get(key, {})
+                trinkets.append({"stat": key, "name": m.get("name") or key,
+                                 "unit": m.get("unit") or "", "value": float(value)})
+                t[key] = float(value)
+        top = item.get("strongest_stat")
+        custom["equipped_trinket"] = meta.get(top, {}).get("name") or top or "Equipped Trinket"
     else:
         custom["equipped_trinket"] = None
+    achievements = q(
+        """SELECT a.title, a.description
+           FROM player_achievements pa
+           JOIN achievements a ON a.id = pa.achievement_id
+           WHERE pa.user_id = %s ORDER BY pa.unlocked_at DESC""",
+        (pid,),
+    )
 
+
+    ow_attrs = open_world_stats(int(p["level"]), p["class_key"] or "berserker", t, boss_rows[0]["total"])
+    dg_attrs = [
+        {"label": "Max HP", "value": max_hp(p["level"]), "unit": ""},
+        {"label": "Damage", "value": t.get("dmg_pct", 0), "unit": "%"},
+        {"label": "Power Attack Damage", "value": t.get("pa_dmg_pct", 0), "unit": "%"},
+        {"label": "Normal Hit Chance", "value": t.get("hit_na", 0), "unit": "%"},
+        {"label": "Power Hit Chance", "value": t.get("hit_pa", 0), "unit": "%"},
+        {"label": "Damage Reduction", "value": t.get("dmg_red", 0), "unit": "%"},
+        {"label": "Guard Strength", "value": t.get("guard_eff", 0), "unit": "%"},
+        {"label": "Lifesteal", "value": t.get("lifesteal", 0), "unit": "HP/hit"},
+    ]
+    #   
     stats = {
         "open_world_damage": world_score,
         "open_world_monsters": monster_rows[0]["total"],
@@ -309,26 +381,29 @@ def player(pid: int):
         "total_score": total_score,
         "rank": dungeon_rank_rows[0]["r"],
         "open_world_rank": world_rank_rows[0]["r"],
+        "open_world_attributes": ow_attrs,
+        "dungeon_attributes": dg_attrs,
+        "achievements": achievements,
     }
 
 
 @app.get("/api/dungeons")
 def dungeons():
     rows = q(
-        """SELECT r.dungeon_id, d.name AS dungeon, d.emoji, d.description, d.boss_name,
+        """SELECT x.dungeon_id, d.name AS dungeon, d.emoji, d.description, d.boss_name,
                   CAST(p.user_id AS CHAR) AS id,
                   COALESCE(NULLIF(p.name, ''), CONCAT('Player ', RIGHT(CAST(p.user_id AS CHAR), 4))) AS name,
-                  COALESCE(cd.name, CONCAT(UPPER(LEFT(pc.class_key, 1)), SUBSTRING(pc.class_key, 2))) AS class,
-                  MAX(r.score) AS score
-           FROM dungeon_state r
-           JOIN players p ON p.user_id = r.user_id
-           JOIN dcfg_dungeons d ON d.dungeon_id = r.dungeon_id
-           LEFT JOIN player_classes pc ON pc.user_id = p.user_id
-           LEFT JOIN class_data cd ON cd.class_key = pc.class_key
-           WHERE r.ended_at IS NOT NULL
-           GROUP BY r.dungeon_id, d.name, d.emoji, d.description, d.boss_name,
-                    p.user_id, p.name, cd.name, pc.class_key
-           ORDER BY d.name, score DESC"""
+                  COALESCE(cd.name, CONCAT(UPPER(LEFT(x.class_key,1)), SUBSTRING(x.class_key,2))) AS class,
+                  x.score
+           FROM (SELECT user_id, dungeon_id, class_key, score,
+                        ROW_NUMBER() OVER (PARTITION BY user_id, dungeon_id
+                                           ORDER BY score DESC, ended_at DESC) AS rn
+                 FROM dungeon_state WHERE ended_at IS NOT NULL) x
+           JOIN players p ON p.user_id = x.user_id
+           JOIN dcfg_dungeons d ON d.dungeon_id = x.dungeon_id
+           LEFT JOIN class_data cd ON cd.class_key = x.class_key
+           WHERE x.rn = 1
+           ORDER BY d.name, x.score DESC"""
     )
     out = {}
     for row in rows:

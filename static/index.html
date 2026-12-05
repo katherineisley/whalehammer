@@ -598,7 +598,7 @@
          grid-template-columns: 1fr 1fr;
          gap: 0 24px
       }
-
+      .two .attrs{grid-template-columns:1fr}
       .attr {
          display: flex;
          align-items: center;
@@ -664,6 +664,15 @@
          margin-top: 32px;
          font-size: 12px
       }
+      .achlist{max-height:260px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:var(--pu) #0b0816}
+      .achlist::-webkit-scrollbar{width:14px}
+      .achlist::-webkit-scrollbar-track{background:#0b0816;border:2px solid var(--line)}
+      .achlist::-webkit-scrollbar-thumb{background:var(--pu);border:2px solid #0b0816}
+      .achlist::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+      .ach{display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:8px;border:2px solid var(--line);background:#120e1f99}
+      .ach .ib{width:36px;height:36px;font-size:20px;--c:var(--gold)}
+      .ach b{display:block;font:10px 'Press Start 2P';color:var(--gold);line-height:1.6;margin-bottom:4px}
+      .ach span{font-size:12px;color:var(--muted)}
 
       @media(max-width:700px) {
          .row {
@@ -845,6 +854,9 @@
 
       async function profile(id) {
          const d = await api('players/' + encodeURIComponent(id)), p = d.player, c = d.custom || {}, s = d.stats || {};
+         const ach = d.achievements || [];
+         const sv = t => { const v = Math.round(Number(t.value) * 100) / 100; return t.unit === '%' ? `+${v}%` : `+${v} ${t.unit || ''}`.trim() };
+         const al = (a, e) => (a || []).map(x => { const [f, fb, col] = attrIcon(x.label); const v = Math.round(Number(x.value) * 10) / 10; return `<div class="attr" style="--c:${col}"><span class="ib">${ic(f, fb)}</span><span>${esc(x.label)}</span><span class="dots"></span><b>${num(v)}${x.unit ? (x.unit === '%' ? '%' : ' ' + esc(x.unit)) : ''}</b></div>` }).join('') || `<span class="muted">${e}</span>`;
          const ac = accent(c.accent, p.class);
          const find = (o, ks) => { for (const k of ks) if (o[k] != null) return o[k]; return 0 };
          const st = (...k) => Number(find(s, k)) || 0;
@@ -853,7 +865,7 @@
          const skip = /^(player_id|id|name|class|level|xp|xp_next|hp|hp_max|stamina|stamina_max)$/i;
          const attrSrc = d.attributes && !Array.isArray(d.attributes) ? d.attributes : Object.fromEntries(Object.entries(s).filter(([k]) => /atk|attack|dmg|damage_?(pct|percent|bonus)|hit|crit|def|armou?r|evas|dodge|speed|resist/i.test(k)));
          const attrs = Object.entries(attrSrc).filter(([k, v]) => !skip.test(k) && typeof v === 'number');
-         const used = new Set(['monsters_killed', 'monsters_slain', 'kills', 'total_damage', 'damage_dealt', 'damage', 'unique_bosses_killed', 'unique_bosses', 'bosses_unique', ...attrs.map(a => a[0])]);
+         const used = new Set(['monsters_killed', 'monsters_slain', 'kills', 'total_damage', 'damage_dealt', 'damage', 'unique_bosses_killed', 'unique_bosses', 'bosses_unique']);
          const rest = Object.entries(s).filter(([k, v]) => !used.has(k) && !skip.test(k) && v != null && typeof v !== 'object');
          const ow = rest.filter(([k]) => /world|explor|gather|fish|harvest|playtime|travel/i.test(k)), ds = rest.filter(([k]) => !ow.some(o => o[0] === k));
          const list = (a, e) => a.slice(0, 12).map(([k, v]) => `<div class="line"><span class="muted">${esc(pretty(k))}</span><b>${num(v)}</b></div>`).join('') || `<span class="muted">${e}</span>`;
@@ -861,27 +873,27 @@
          const bd = hex(c.profile_border, ac), af = hex(c.avatar_frame, bd), nc = hex(c.name_color, '#e8dfc8'), bgp = paint(c.profile_background, .5);
          const tile = (i, v, l, col) => `<div class="tile" style="--c:${col}"><span class="ib">${i}</span><div><b>${num(v)}</b><span>${l}</span></div></div>`;
          const best = d.best || [];
-         const pages = best.map(b => `<div class="line"><span>Best clear <span class="muted">· ${num(b.runs)} attempts</span></span><b class="score">${num(b.score)}</b></div>`);
+         const pages = best.map(b => `<div class="line"><span>Best clear <span class="muted">· ${esc(b.class || '')} · ${num(b.runs)} attempts</span></span><b class="score">${num(b.score)}</b></div>`);
          const cc = CC[p.class] || '#9a90b8';
          $('#app').innerHTML = `<a class="btn back" href="#/">◀ Rankings</a>
 <div class="profile" style="--ac:${ac};--bd:${bd};--af:${af};--nc:${nc};${bgp ? `--bgp:${bgp};` : ''}">
 <section class="hero"><div class="card">${framed(c.avatar_frame, avatar(c.avatar_url, c.avatar_seed || p.name, ac), bd, 'portrait')}<div class="cname" style="color:${cc}">${clsIcon(p.class, p.class_icon)} ${esc(p.class)}</div></div><div>
 <h2>${esc(p.name)}</h2>
 ${c.title ? `<div class="ptitle">${esc(c.title)}</div>` : ''}
-<div class="tags"><span class="tag lv">Lv ${num(p.level)}</span><span class="tag">${IC.rank} Dungeon #${esc(dRank)}</span><span class="tag">${IC.world} World #${esc(oRank)}</span></div>
+<div class="tags"><span class="tag lv">Lv ${num(p.level)}</span><span class="tag">${IC.rank} Dungeon #${esc(dRank)}</span><span class="tag">${IC.world} World #${esc(oRank)}</span><span class="tag">${IC.score} ${ach.length} Achievements</span></div>
 ${c.bio ? `<p class="muted" style="margin:0 0 8px">${esc(c.bio)}</p>` : ''}
 <div class="vitals">${bar('HP', IC.hp, p.hp, p.hp_max, '#d0687d', num(p.hp) + ' / ' + num(p.hp_max))}${bar('Stamina', IC.stam, stam, sm, '#d8a845', sm ? num(stam) + ' / ' + num(sm) : num(stam))}<div class="xp">${bar('Experience', IC.xp, xp, xpn, '#5cc0b6', xpn ? num(xp) + ' / ' + num(xpn) : num(xp) + ' XP')}</div></div>
 </div></section>
 <div class="sub">HUNTER RECORD</div>
 <div class="tiles">${tile(IC.kills, st('monsters_killed', 'monsters_slain', 'kills'), 'Monsters killed', '#d0687d')}${tile(IC.damage, st('total_damage', 'damage_dealt', 'damage'), 'Total damage', '#d8a845')}${tile(IC.boss, st('unique_bosses_killed', 'unique_bosses', 'bosses_unique'), 'Unique bosses', '#9f8cf2')}${tile(IC.score, d.total_score, 'Dungeon score', '#5cc0b6')}</div>
 <div class="sub">COMBAT ATTRIBUTES</div>
-${win(IC.attrs, 'Attributes', `<div class="attrs">${attrs.map(([k, v]) => { const [f, fb, col] = attrIcon(k); return `<div class="attr" style="--c:${col}"><span class="ib">${ic(f, fb)}</span><span>${esc(pretty(k.replace(/_?(pct|percent)$/i, '') + (isPct(k) && !/rate|chance/i.test(k) ? ' %' : '')))}</span><span class="dots"></span><b>${fmt(k, v)}</b></div>` }).join('') || '<span class="muted">No attributes recorded yet.</span>'}</div>`)}
+${win(IC.world, 'Open world attributes', `<div class="attrs">${al(d.open_world_attributes, 'No attributes yet.')}</div>`)}
 <div class="two">${win(IC.world, 'Open world', list(ow, 'No open world stats recorded.'))}${win(IC.dungeon, 'Dungeons', list(ds, 'Dungeon stats will appear here.'))}</div>
 ${win(IC.clears, 'Dungeon clears', `<div class="tabs">${best.map((b, i) => `<button class="tab ${i ? '' : 'on'}" data-book="${i}">${esc(b.dungeon)}</button>`).join('') || '<span class="muted">No dungeon clears recorded.</span>'}</div><div id="book">${pages[0] || ''}</div>`)}
+${win(IC.score, 'Achievements', `<div class="achlist">${ach.map(a => `<div class="ach"><span class="ib">${IC.score}</span><div><b>${esc(a.title)}</b><span>${esc(a.description)}</span></div></div>`).join('') || '<span class="muted">No achievements yet.</span>'}</div>`)}
 <div class="two">${win(clsIcon(p.class, p.class_icon), 'Class notes', `<div class="equip" style="border-color:${cc}"><span class="ib" style="--c:${cc}">${clsIcon(p.class, p.class_icon)}</span><b>${esc(p.class || 'Adventurer')}</b></div><span class="muted">${esc(String(p.class_description || 'No class description available.').replace(/<a?:[a-zA-Z0-9_]+:\d+>/g, '').replace(/^>\s?/gm, '').replace(/^#{1,6}\s?/gm, '').trim()).replace(/\n/g, '<br>')}</span>`)}
-${win(IC.trinket, 'Trinket', `<div class="equip"><span class="ib">${IC.trinket}</span><b>${esc(pretty(String(tn)))}</b></div>${tr.map(t => `<div class="line"><span class="muted">${esc(pretty(String(t.stat || t.name || 'Stat')))}</span><b style="color:var(--teal)">${esc(t.value)}</b></div>`).join('') || '<span class="muted">No trinket stats recorded.</span>'}`)}</div>
-${win(IC.exped, 'Recent expeditions', (d.runs || []).map(r => `<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.outcome || '')} · ${r.rounds_used ?? '-'} rounds</span></span><b class="score">${num(r.score)}</b></div>`).join('') || '<span class="muted">Nothing recorded.</span>')}</div>`;
-         document.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-book]').forEach(x => x.classList.toggle('on', x === b)); $('#book').innerHTML = pages[+b.dataset.book] || '' }));
+${win(IC.trinket, 'Trinket', `<div class="equip"><span class="ib">${IC.trinket}</span><b>${esc(pretty(String(tn)))}</b></div>${tr.map(t => `<div class="line"><span class="muted">${esc(t.name)}</span><b style="color:var(--teal)">${esc(sv(t))}</b></div>`).join('') || '<span class="muted">No trinket stats recorded.</span>'}`)}</div>
+${win(IC.exped, 'Recent expeditions', (d.runs || []).map(r => `<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.class || '')} · ${esc(r.outcome || '')} · ${r.rounds_used ?? '-'} rounds</span></span><b class="score">${num(r.score)}</b></div>`).join('') || '<span class="muted">Nothing recorded.</span>')}</div>`;
          document.title = p.name + ' · Whalehammer'; scrollTo(0, 0)
       }
 
