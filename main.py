@@ -271,8 +271,8 @@ def rankings(cls: Optional[str] = Query(None)):
     return rows
 
 
-
-def _player(pid: int):
+@app.get("/api/players/{pid}")
+def player(pid: int):
     rows = q(
         """SELECT CAST(p.user_id AS CHAR) AS id, p.name, p.level, p.xp, p.stamina, p.hp,
                   pc.class_key, COALESCE(cd.name,
@@ -409,15 +409,15 @@ def _player(pid: int):
         "achievements": achievements,
     }
 
-import traceback
-@app.get("/api/players/{pid}")
-def player(pid: int):
-    try:
-        return _player(pid)
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(500, traceback.format_exc())
+#import traceback
+# @app.get("/api/players/{pid}")
+# def player(pid: int):
+#     try:
+#         return _player(pid)
+#     except HTTPException:
+#         raise
+#     except Exception:
+#         raise HTTPException(500, traceback.format_exc())
 
 @app.get("/api/dungeons")
 def dungeons():
