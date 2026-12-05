@@ -142,14 +142,48 @@ OW_CFG  = {
     "base_hit_attack": 70, "base_hit_power": 50, "hit_cap": 90, "power_mult": 5
 }
 
+DG_CFG  = {
+    "base_hit_attack": 70, "base_hit_power": 50, "hit_cap": 90, "power_mult": 2.2, "base_lifesteal_pct": 0.5
+}
+
+
 MAX_UNIQUE_BOSS_HIT_BONUS = 10
 
+
+def dgn_stats(level, class_key, t):
+    c = (q("SELECT * FROM dcfg_classes WHERE class_key=%s", (class_key,)) or [None])[0]
+    if not c:
+        return []
+    f = lambda v: float(v or 0)
+    atk = 5 + level
+    base = f(c.get("dmg")) * (1 + t.get("dmg_pct", 0) / 100)
+ 
+    hit = lambda *parts: min(sum(parts), DG_CFG["hit_cap"])
+    na_hit = f(c.get("hit_bonus")) + t.get("hit_na", 0) 
+
+    rows = [
+        ("Attack", atk, ""),
+        ("Normal Attack Damage", base * atk, ""),
+        ("Power Attack Damage",
+         DG_CFG["power_mult"] * (f(c.get("power_mult_bonus")) or 1)
+         * (1 + t.get("pa_dmg_pct", 0) / 100) * base * atk, ""),
+        ("Normal Hit Chance", hit(DG_CFG["base_hit_attack"], na_hit), "%"),
+        ("Power Hit Chance", hit(DG_CFG["base_hit_power"], f(c.get("hit_bonus")),
+                                 f(c.get("hit_power_bonus")), t.get("hit_pa", 0)), "%"),
+        ("Lifesteal", ( (DG_CFG["base_lifesteal_pct"] * f(c.get("lifesteal_mult")) or 1)) + t.get("lifesteal", 0), "% Max HP/hit"),
+        ("Damage Reduction", t.get("dmg_red", 0), "%"),
+        ("Evasion Resist", f(c.get("evasion_resist"))*100, "%"),
+        ("Guard Heal", f(c.get("guard_heal_pct")), "%"),
+        ("Guard Counter", f(c.get("guard_counter"))*100, "%"),
+        ("Guard Reduction", min(95,f(c.get("guard_reduction")) + t.get("guard_eff", 0)), "%"),
+    ]
+
+    return [{"label": l, "value": round(v, 1), "unit": u} for l, v, u in rows]
 
 def open_world_stats(level, class_key, t, boss_kills):
     c = (q("SELECT * FROM class_stats_openworld WHERE class_key=%s", (class_key,)) or [None])[0]
     if not c:
         return []
-    s = (q("SELECT * FROM skill_stats_openworld WHERE id=%s", (c.get("skill_id"),)) or [{}])[0]
     f = lambda v: float(v or 0)
     atk = 5 + level
     base = f(c.get("dmg")) * (1 + t.get("dmg_pct", 0) / 100)
@@ -158,17 +192,14 @@ def open_world_stats(level, class_key, t, boss_kills):
     na_hit = f(c.get("hit_bonus")) + t.get("hit_na", 0) + boss
 
     rows = [
-        ("Max HP", max_hp(level), ""),
         ("Attack", atk, ""),
         ("Normal Attack Damage", base * atk, ""),
         ("Power Attack Damage",
          OW_CFG["power_mult"] * (f(c.get("power_mult_bonus")) or 1)
          * (1 + t.get("pa_dmg_pct", 0) / 100) * base * atk, ""),
-        ("Skill Damage", base * atk * (f(s.get("dmg_bonus")) + 1) * (f(s.get("bonus")) + 1), ""),
         ("Normal Hit Chance", hit(OW_CFG["base_hit_attack"], na_hit), "%"),
         ("Power Hit Chance", hit(OW_CFG["base_hit_power"], f(c.get("hit_bonus")),
                                  f(c.get("hit_power_bonus")), t.get("hit_pa", 0), boss), "%"),
-        ("Skill Hit Chance", hit(OW_CFG["base_hit_attack"], na_hit, f(s.get("hit_bonus"))), "%"),
         ("Lifesteal", (f(c.get("lifesteal_mult")) or 1) + t.get("lifesteal", 0), "HP/hit"),
         ("Damage Reduction", t.get("dmg_red", 0), "%"),
     ]
@@ -345,16 +376,8 @@ def _player(pid: int):
 
 
     ow_attrs = open_world_stats(int(p["level"]), p["class_key"] or "berserker", t, boss_rows[0]["total"])
-    dg_attrs = [
-        {"label": "Max HP", "value": max_hp(p["level"]), "unit": ""},
-        {"label": "Damage", "value": t.get("dmg_pct", 0), "unit": "%"},
-        {"label": "Power Attack Damage", "value": t.get("pa_dmg_pct", 0), "unit": "%"},
-        {"label": "Normal Hit Chance", "value": t.get("hit_na", 0), "unit": "%"},
-        {"label": "Power Hit Chance", "value": t.get("hit_pa", 0), "unit": "%"},
-        {"label": "Damage Reduction", "value": t.get("dmg_red", 0), "unit": "%"},
-        {"label": "Guard Strength", "value": t.get("guard_eff", 0), "unit": "%"},
-        {"label": "Lifesteal", "value": t.get("lifesteal", 0), "unit": "HP/hit"},
-    ]
+    dg_attrs = dgn_stats(int(p["level"]), p["class_key"] or "berserker", t)
+
     #   
     stats = {
         "open_world_damage": world_score,
