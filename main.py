@@ -342,13 +342,12 @@ def player(pid: int):
     boss_rows = q("SELECT COUNT(*) AS total FROM boss_kills WHERE user_id=%s", (pid,))
     world_score = float(damage_rows[0]["total"] or 0)
     world_rank_rows = q(
-        """SELECT COUNT(*) + 1 AS r FROM (
-             SELECT d.user_id, SUM(d.damage) AS total
-             FROM damage d
-             JOIN players p ON p.user_id = d.user_id
-             GROUP BY d.user_id
-           ) ranked
-           WHERE ranked.total > (SELECT COALESCE(SUM(damage), 0) FROM damage WHERE user_id = %s)""",
+        """SELECT COUNT(*) + 1 AS r
+           FROM players p
+           JOIN players me ON me.user_id = %s
+           WHERE p.level > me.level
+              OR (p.level = me.level AND p.xp > me.xp)
+              OR (p.level = me.level AND p.xp = me.xp AND p.user_id < me.user_id)""",
         (pid,),
     )
     dungeon_stats = q(
