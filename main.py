@@ -84,9 +84,7 @@ def build_custom(rows):
     for row in rows:
         kind = (row["cosmetic_type"] or "").lower()
         kind = TYPE_ALIASES.get(kind, kind)
-        if kind == "title":
-            custom["title"] = row["cosmetic_name"]
-        elif kind == "avatar":
+        if kind == "avatar":
             custom["avatar_url"] = (row.get("image") or None)
         elif kind == "avatar_frame":
             # a picture frame (image URL) wins over a plain colour frame
@@ -101,7 +99,33 @@ def build_custom(rows):
 COSMETIC_COLS = """e.user_id, e.cosmetic_type, c.cosmetic_name, c.description, c.image,
                    c.custom_colour, c.custom_colour2, c.gradient_angle, c.emoji"""
  
- 
+TITLE_SQL = """
+    SELECT et.user_id,
+           CASE LEFT(et.title_key, 2)
+               WHEN 'c:' THEN ci.cosmetic_name
+               WHEN 'a:' THEN a.title
+           END AS title
+    FROM equipped_titles et
+    LEFT JOIN cosmetics_inventory ci
+           ON LEFT(et.title_key, 2) = 'c:'
+          AND ci.id = CAST(SUBSTRING(et.title_key, 3) AS UNSIGNED)
+          AND ci.user_id = et.user_id
+          AND ci.cosmetic_type = 'title'
+    LEFT JOIN player_achievements pa
+           ON LEFT(et.title_key, 2) = 'a:'
+          AND pa.achievement_id = CAST(SUBSTRING(et.title_key, 3) AS UNSIGNED)
+          AND pa.user_id = et.user_id
+    LEFT JOIN achievements a ON a.id = pa.achievement_id
+"""
+
+
+def titles_map(user_ids):
+    """{str(user_id): title text} for players who have a valid equipped title."""
+    if not user_ids:
+        return {}
+    marks = ",".join(["%s"] * len(user_ids))
+    rows = q(TITLE_SQL + f" WHERE et.user_id IN ({marks})", tuple(user_ids))
+    return {str(r["user_id"]): r["title"] for r in rows if r["title"]}
 def cosmetics_for(user_id):
     rows = q(
         f"""SELECT {COSMETIC_COLS}
@@ -111,9 +135,13 @@ def cosmetics_for(user_id):
             WHERE e.user_id = %s""",
         (user_id,),
     )
-    return build_custom(rows)
- 
- 
+    custom = build_custom(rows)
+    title = titles_map([user_id]).get(str(user_id))
+    if title:
+        custom["title"] = title
+    return custom
+
+
 def cosmetics_map(user_ids):
     """One query for many players -> {str(user_id): custom dict}. Used by rankings."""
     if not user_ids:
@@ -130,8 +158,12 @@ def cosmetics_map(user_ids):
     grouped = {}
     for row in rows:
         grouped.setdefault(str(row["user_id"]), []).append(row)
-    return {uid: build_custom(r) for uid, r in grouped.items()}
- 
+
+    result = {uid: build_custom(r) for uid, r in grouped.items()}
+    # a player can have a title but no other cosmetics, so merge separately
+    for uid, title in titles_map(user_ids).items():
+        result.setdefault(uid, {})["title"] = title
+    return result
  ##--------------------------------------------------------
  
 def max_hp(level):
@@ -311,10 +343,13 @@ def player(pid: int):
     world_score = float(damage_rows[0]["total"] or 0)
     world_rank_rows = q(
         """SELECT COUNT(*) + 1 AS r FROM (
-             SELECT user_id, SUM(damage) AS total FROM damage
-             GROUP BY user_id HAVING total > %s
-           ) ranked""",
-        (world_score,),
+             SELECT d.user_id, SUM(d.damage) AS total
+             FROM damage d
+             JOIN players p ON p.user_id = d.user_id
+             GROUP BY d.user_id
+           ) ranked
+           WHERE ranked.total > (SELECT COALESCE(SUM(damage), 0) FROM damage WHERE user_id = %s)""",
+        (pid,),
     )
     dungeon_stats = q(
         """SELECT COUNT(*) AS runs,
