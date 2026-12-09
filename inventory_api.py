@@ -117,10 +117,11 @@ def recycle(body: RecycleBody, authorization: Optional[str] = Header(None)):
                             (uid, gained, gained),
                         )
         conn.commit()
-        conn.commit()
-    except Exception:
+    except Exception as e:
         conn.rollback()
-        raise
+        import logging
+        logging.exception("recycle failed")
+        raise HTTPException(500, f"{type(e).__name__}: {e}")
     finally:
         conn.close()
     return {"recycled": recycled, "skipped": len(ids) - recycled,
