@@ -89,30 +89,34 @@ def recycle(body: RecycleBody, authorization: Optional[str] = Header(None)):
     conn = _conn()
     try:
         with conn.cursor() as cur:
-            # only active, owned, NOT currently equipped trinkets
-            cur.execute(
-                f"""SELECT id FROM trinket_inventory
-                    WHERE user_id=%s AND active=1 AND id IN ({marks})
-                      AND id NOT IN (SELECT trinket_id FROM equipped_trinkets WHERE user_id=%s)
-                    FOR UPDATE""",
-                (uid, *ids, uid),
-            )
-            ok = [r["id"] for r in cur.fetchall()]
+            # equipped trinkets are read separately so the lock only touches trinket_inventory
+            cur.execute("SELECT trinket_id FROM equipped_trinkets WHERE user_id=%s", (uid,))
+            equipped = {r["trinket_id"] for r in cur.fetchall()}
+            want = [i for i in ids if i not in equipped]
             recycled = 0
-            if ok:
-                m2 = ",".join(["%s"] * len(ok))
+            if want:
+                m2 = ",".join(["%s"] * len(want))
                 cur.execute(
-                    f"UPDATE trinket_inventory SET active=0 WHERE user_id=%s AND active=1 AND id IN ({m2})",
-                    (uid, *ok),
+                    f"""SELECT id FROM trinket_inventory
+                        WHERE user_id=%s AND active=1 AND id IN ({m2}) FOR UPDATE""",
+                    (uid, *want),
                 )
-                recycled = cur.rowcount
-                gained = recycled * RECYCLE_DUST
-                if gained:
+                ok = [r["id"] for r in cur.fetchall()]
+                if ok:
+                    m3 = ",".join(["%s"] * len(ok))
                     cur.execute(
-                        """INSERT INTO currency_inventory (user_id, dust) VALUES (%s, %s)
-                           ON DUPLICATE KEY UPDATE dust = dust + %s""",
-                        (uid, gained, gained),
+                        f"UPDATE trinket_inventory SET active=0 WHERE user_id=%s AND active=1 AND id IN ({m3})",
+                        (uid, *ok),
                     )
+                    recycled = cur.rowcount
+                    gained = recycled * RECYCLE_DUST
+                    if gained:
+                        cur.execute(
+                            """INSERT INTO currency_inventory (user_id, dust) VALUES (%s, %s)
+                               ON DUPLICATE KEY UPDATE dust = dust + %s""",
+                            (uid, gained, gained),
+                        )
+        conn.commit()
         conn.commit()
     except Exception:
         conn.rollback()
