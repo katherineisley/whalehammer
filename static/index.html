@@ -741,12 +741,13 @@
    <div class="wrap">
       <header class="paper"><a class="logo px" href="#/"><span id="logo"></span>WHALEHAMMER · SEASON 2</a>
          <nav><a class="btn" href="#/" data-nav="home">Rankings</a><a class="btn" href="#/dungeons"
-               data-nav="dungeons">Dungeons</a></nav>
+               data-nav="dungeons">Dungeons</a><a class="btn" href="#/inventory" data-nav="inventory">Inventory</a></nav>
       </header>
       <main id="app" aria-live="polite"></main>
 <footer><div>Customise your profile with Maze in Discord · Made by @katherineisley · <a href="https://discord.gg/whalesong" target="_blank">Join Whalesong</a></div>
     <span id="footer-cat"></span></footer>
    </div>
+   <script src="/inventory.js"></script>
    <script>
       /* ========= CONFIG: custom icons =========
          Upload your own images to ICON_DIR using the file names listed in README below.
@@ -902,7 +903,10 @@ ${win(IC.exped, 'Recent Expeditions', (d.runs || []).map(r => `<div class="line"
          document.querySelectorAll('[data-nav]').forEach(a => a.removeAttribute('aria-current'));
          const nav = n => document.querySelector(`[data-nav=${n}]`)?.setAttribute('aria-current', 'page');
          let job;
-         if (m) job = profile(m[1]); else if (h === 'dungeons') { nav('dungeons'); job = dungeons() } else { nav('home'); job = home() }
+         if (m) job = profile(m[1]);
+         else if (h === 'dungeons') { nav('dungeons'); job = dungeons() }
+         else if (h === 'inventory') { nav('inventory'); job = inventory() }
+         else { nav('home'); job = home() }
          job.catch(fail)
       }
       document.addEventListener('click', e => { const t = e.target.closest('.chip'); if (t) { filter = t.dataset.f; home().catch(fail) } });
