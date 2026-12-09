@@ -26,7 +26,7 @@
 })();
 
 const INV_KEY = 'wh_token';
-let INV = null, INV_F = '', INV_SEL = new Set(), INV_CONFIRM = false, INV_MSG = '';
+let INV = null, INV_F = new Set(), INV_SEL = new Set(), INV_CONFIRM = false, INV_MSG = '';
 
 const invEmoji = e => { const m = /<a?:\w+:(\d+)>/.exec(e || ''); return m ? `<img class="ci" src="https://cdn.discordapp.com/emojis/${m[1]}.png?size=48" alt="">` : (esc(e || '') || IC.trinket) };
 const invVal = x => (x.unit === '%' ? '+' + Math.round(x.value * 100) / 100 + '%' : '+' + Math.round(x.value * 100) / 100 + (x.unit ? ' ' + esc(x.unit) : ''));
@@ -60,8 +60,9 @@ async function inventory() {
 }
 
 const invShown = () => {
-  let l = INV.trinkets.filter(t => !INV_F || t.stats.some(x => x.key === INV_F));
-  if (INV_F) { const v = t => t.stats.find(x => x.key === INV_F).value; l = l.slice().sort((a, b) => v(b) - v(a)) }
+  const f = [...INV_F];
+  let l = INV.trinkets.filter(t => f.every(k => t.stats.some(x => x.key === k)));
+  if (f.length) { const v = t => t.stats.filter(x => INV_F.has(x.key)).reduce((a, x) => a + x.value, 0); l = l.slice().sort((a, b) => v(b) - v(a)) }
   return l;
 };
 
@@ -69,12 +70,12 @@ function invRender() {
   const stats = new Map(); INV.trinkets.forEach(t => t.stats.forEach(x => stats.set(x.key, x.name)));
   const shown = invShown();
   const chips = [['', 'All'], ...[...stats].sort((a, b) => a[1].localeCompare(b[1]))]
-    .map(([k, n]) => `<button class="btn" data-sf="${esc(k)}" ${k === INV_F ? 'style="background:var(--pu);border-color:var(--pu);color:#15122a"' : ''}>${esc(n)}</button>`).join('');
+    .map(([k, n]) => `<button class="btn" data-sf="${esc(k)}" ${(k === '' ? !INV_F.size : INV_F.has(k)) ? 'style="background:var(--pu);border-color:var(--pu);color:#15122a"' : ''}>${esc(n)}</button>`).join('');
   const rows = shown.map(t => `<label class="paper trow ${t.equipped ? 'eq' : INV_SEL.has(t.id) ? 'sel' : ''}">
     <input type="checkbox" data-id="${t.id}" ${t.equipped ? 'disabled' : ''} ${INV_SEL.has(t.id) ? 'checked' : ''}>
     <span class="ib" style="--c:var(--gold)">${invEmoji(t.emoji)}</span>
     <span><span class="tid">#${t.id}</span>${t.equipped ? '<span class="eqtag">EQUIPPED</span>' : ''}
-    <div class="tst">${t.stats.map(x => `<span class="${x.key === INV_F ? 'hl' : ''}">${esc(x.name)} ${invVal(x)}</span>`).join('') || '<span class="muted">No stats</span>'}</div></span></label>`).join('');
+    <div class="tst">${t.stats.map(x => `<span class="${INV_F.has(x.key) ? 'hl' : ''}">${esc(x.name)} ${invVal(x)}</span>`).join('') || '<span class="muted">No stats</span>'}</div></span></label>`).join('');
   $('#app').innerHTML = `<div class="intro"><h2>INVENTORY</h2><p>${INV.trinkets.length} trinkets · ${num(INV.dust)} dust · ${num(INV.recycle_dust)} dust per recycle</p></div>
   ${INV_MSG ? `<div class="msg" role="status">${esc(INV_MSG)}</div>` : ''}
   <div class="sub" style="margin-top:0">FILTER BY STAT</div><div class="chips" id="invchips">${chips}</div>
@@ -99,7 +100,7 @@ document.addEventListener('click', async e => {
   if (location.hash.replace(/^#\/?/, '') !== 'inventory' || !INV) return;
   const t = e.target.closest('button'); if (!t) return;
   try {
-    if (t.dataset.sf !== undefined) { INV_F = t.dataset.sf; INV_CONFIRM = false; invRender() }
+    if (t.dataset.sf !== undefined) { const k = t.dataset.sf; if (!k) INV_F.clear(); else INV_F.has(k) ? INV_F.delete(k) : INV_F.add(k); INV_CONFIRM = false; invRender() }
     else if (t.id === 'invall') { invShown().filter(x => !x.equipped).forEach(x => INV_SEL.add(x.id)); invRender() }
     else if (t.id === 'invnone') { INV_SEL.clear(); invRender() }
     else if (t.id === 'invrec') { INV_CONFIRM = true; invBar() }
