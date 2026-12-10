@@ -479,6 +479,8 @@ def dungeons():
     return out
 
 from inventory_api import router as inventory_router
+from logs_api import router as logs_router
 app.include_router(inventory_router)
+app.include_router(logs_router)
 # Serve the website. Keep this LAST so /api routes win.
 app.mount("/", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static"), html=True), name="static")
