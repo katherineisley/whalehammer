@@ -825,6 +825,7 @@
       const win = (i, t, b) => `<section class="win"><div class="wt"><span>${i}${t}</span><span><i></i><i></i></span></div><div class="wb">${b}</div></section>`;
       const fail = e => { $('#app').innerHTML = `<div class="paper err">${esc(e.message)}</div>` };
       let filter = 'All';
+      let BOOK = []; 
       /* Rankings use the same cosmetics as the profile. If /api/rankings doesn't send them
          on each entry, they are read from that player's profile (cached) so they always match. */
       const PC = {};
@@ -874,6 +875,7 @@
          const tile = (i, v, l, col) => `<div class="tile" style="--c:${col}"><span class="ib">${i}</span><div><b>${num(v)}</b><span>${l}</span></div></div>`;
          const best = d.best || [];
          const pages = best.map(b => `<div class="line"><span>Best clear <span class="muted">· ${esc(b.class || '')} · ${num(b.runs)} attempts</span></span><b class="score">${num(b.score)}</b></div>`);
+         BOOK = pages;
          const cc = CC[p.class] || '#9a90b8';
          $('#app').innerHTML = `<a class="btn back" href="#/">◀ Rankings</a>
 <div class="profile" style="--ac:${ac};--bd:${bd};--af:${af};--nc:${nc};${bgp ? `--bgp:${bgp};` : ''}">
@@ -909,7 +911,17 @@ ${win(IC.exped, 'Recent Expeditions', (d.runs || []).map(r => `<div class="line"
          else { nav('home'); job = home() }
          job.catch(fail)
       }
-      document.addEventListener('click', e => { const t = e.target.closest('.chip'); if (t) { filter = t.dataset.f; home().catch(fail) } });
+      document.addEventListener('click', e => {
+         const t = e.target.closest('.chip');
+         if (t) { filter = t.dataset.f; home().catch(fail); return }
+
+         const tab = e.target.closest('.tab[data-book]');
+         if (tab) {
+            document.querySelectorAll('.tab[data-book]').forEach(x => x.classList.toggle('on', x === tab));
+            const book = $('#book');
+            if (book) book.innerHTML = BOOK[Number(tab.dataset.book)] || '';
+         }
+      });
       addEventListener('hashchange', route); route();
    </script>
 </body>

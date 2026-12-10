@@ -10,7 +10,8 @@
   .btn:disabled{opacity:.4;cursor:not-allowed}
   .invbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
   .invbar .grow{flex:1}
-  .trow{display:grid;grid-template-columns:24px 44px 1fr;gap:14px;align-items:center;padding:10px 14px;margin-bottom:8px;cursor:pointer}
+  .star{font-size:14px;padding:8px 10px}.star.on{color:var(--gold);border-color:var(--gold)}
+  .trow{display:grid;grid-template-columns:24px 44px 1fr auto;gap:14px;align-items:center;padding:10px 14px;margin-bottom:8px;cursor:pointer}
   .trow.sel{--rb:var(--rose)}
   .trow.eq{--rb:var(--gold);cursor:default}
   .trow input{accent-color:var(--pu);width:18px;height:18px}
@@ -62,7 +63,7 @@ async function inventory() {
 const invShown = () => {
   const f = [...INV_F];
   let l = INV.trinkets.filter(t => f.every(k => t.stats.some(x => x.key === k)));
-  if (f.length) { const v = t => t.stats.filter(x => INV_F.has(x.key)).reduce((a, x) => a + x.value, 0); l = l.slice().sort((a, b) => v(b) - v(a)) }
+  if (f.length) { const v = t => t.stats.filter(x => INV_F.has(x.key)).reduce((a, x) => a + x.value, 0); l = l.slice().sort((a, b) => (b.favourite - a.favourite) || (v(b) - v(a))) }
   return l;
 };
 
@@ -71,11 +72,11 @@ function invRender() {
   const shown = invShown();
   const chips = [['', 'All'], ...[...stats].sort((a, b) => a[1].localeCompare(b[1]))]
     .map(([k, n]) => `<button class="btn" data-sf="${esc(k)}" ${(k === '' ? !INV_F.size : INV_F.has(k)) ? 'style="background:var(--pu);border-color:var(--pu);color:#15122a"' : ''}>${esc(n)}</button>`).join('');
-  const rows = shown.map(t => `<label class="paper trow ${t.equipped ? 'eq' : INV_SEL.has(t.id) ? 'sel' : ''}">
-    <input type="checkbox" data-id="${t.id}" ${t.equipped ? 'disabled' : ''} ${INV_SEL.has(t.id) ? 'checked' : ''}>
+  const rows = shown.map(t => `<label class="paper trow ${(t.equipped || t.favourite) ? 'eq' : INV_SEL.has(t.id) ? 'sel' : ''}">
+    <input type="checkbox" data-id="${t.id}" ${(t.equipped || t.favourite) ? 'disabled' : ''} ${INV_SEL.has(t.id) ? 'checked' : ''}>
     <span class="ib" style="--c:var(--gold)">${invEmoji(t.emoji)}</span>
     <span><span class="tid">#${t.id}</span>${t.equipped ? '<span class="eqtag">EQUIPPED</span>' : ''}
-    <div class="tst">${t.stats.map(x => `<span class="${INV_F.has(x.key) ? 'hl' : ''}">${esc(x.name)} ${invVal(x)}</span>`).join('') || '<span class="muted">No stats</span>'}</div></span></label>`).join('');
+    <div class="tst">${t.stats.map(x => `<span class="${INV_F.has(x.key) ? 'hl' : ''}">${esc(x.name)} ${invVal(x)}</span>`).join('') || '<span class="muted">No stats</span>'}</div></span><button class="btn star ${t.favourite ? 'on' : ''}" data-fav="${t.id}" aria-pressed="${t.favourite}" title="${t.favourite ? 'Unfavourite' : 'Favourite (protects from recycling)'}">${t.favourite ? '★' : '☆'}</button></label>`).join('');
   $('#app').innerHTML = `<div class="intro"><h2>INVENTORY</h2><p>${INV.trinkets.length} trinkets · ${num(INV.dust)} dust · ${num(INV.recycle_dust)} dust per recycle</p></div>
   ${INV_MSG ? `<div class="msg" role="status">${esc(INV_MSG)}</div>` : ''}
   <div class="sub" style="margin-top:0">FILTER BY STAT</div><div class="chips" id="invchips">${chips}</div>
@@ -92,8 +93,15 @@ function invBar() {
     ? `<span class="grow">Recycle <b>${n}</b> trinket${n === 1 ? '' : 's'} for <b style="color:var(--gold)">${num(gain)}</b> dust? This cannot be undone.</span>
        <button class="btn danger" id="invyes">Confirm</button><button class="btn" id="invno">Cancel</button>`
     : `<button class="btn" id="invall">Select all shown</button><button class="btn" id="invnone" ${n ? '' : 'disabled'}>Clear</button>
-       <span class="grow muted">${n} selected</span>
+       <button class="btn" id="invfav" ${n ? '' : 'disabled'}>★ Favourite selected</button><span class="grow muted">${n} selected</span>
        <button class="btn danger" id="invrec" ${n ? '' : 'disabled'}>Recycle selected${n ? ' (+' + num(gain) + ' dust)' : ''}</button>`;
+}
+
+async function invFav(ids, fav) {
+  await invFetch('/favourite', { method: 'POST', body: JSON.stringify({ ids, favourite: fav }) });
+  INV.trinkets.forEach(x => { if (ids.includes(x.id)) { x.favourite = fav; INV_SEL.delete(x.id) } });
+  INV.trinkets.sort((a, b) => b.favourite - a.favourite); // stable: newest-first kept inside each group
+  INV_CONFIRM = false; invRender();
 }
 
 document.addEventListener('click', async e => {
@@ -101,15 +109,17 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   try {
     if (t.dataset.sf !== undefined) { const k = t.dataset.sf; if (!k) INV_F.clear(); else INV_F.has(k) ? INV_F.delete(k) : INV_F.add(k); INV_CONFIRM = false; invRender() }
-    else if (t.id === 'invall') { invShown().filter(x => !x.equipped).forEach(x => INV_SEL.add(x.id)); invRender() }
+    else if (t.id === 'invall') { invShown().filter(x => !x.equipped && !x.favourite).forEach(x => INV_SEL.add(x.id)); invRender() }
     else if (t.id === 'invnone') { INV_SEL.clear(); invRender() }
     else if (t.id === 'invrec') { INV_CONFIRM = true; invBar() }
     else if (t.id === 'invno') { INV_CONFIRM = false; invBar() }
     else if (t.id === 'invout') { sessionStorage.removeItem(INV_KEY); INV = null; invLogin() }
+    else if (t.dataset.fav) { const id = Number(t.dataset.fav); await invFav([id], !INV.trinkets.find(x => x.id === id).favourite) }
+    else if (t.id === 'invfav') { await invFav([...INV_SEL], true) }
     else if (t.id === 'invyes') {
       t.disabled = true;
       const r = await invFetch('/recycle', { method: 'POST', body: JSON.stringify({ ids: [...INV_SEL] }) });
-      const msg = `Recycled ${r.recycled} trinket${r.recycled === 1 ? '' : 's'} for ${num(r.dust_gained)} dust.` + (r.skipped ? ` ${r.skipped} skipped (equipped or already gone).` : '');
+      const msg = `Recycled ${r.recycled} trinket${r.recycled === 1 ? '' : 's'} for ${num(r.dust_gained)} dust.` + (r.skipped ? ` ${r.skipped} skipped (equipped, favourited or already gone).` : '');
       await inventory(); INV_MSG = msg; invRender();
     }
   } catch (err) { if (!sessionStorage.getItem(INV_KEY)) invLogin(err.message); else fail(err) }

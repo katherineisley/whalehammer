@@ -1,5 +1,5 @@
-
 import hashlib
+import logging
 import os
 from typing import List, Optional
 
@@ -50,7 +50,7 @@ def get_inventory(authorization: Optional[str] = Header(None)):
     uid = auth(authorization)
     meta = {r["stat"]: r for r in _q("SELECT stat, name, unit FROM stat_data")}
     rows = _q(
-        """SELECT inv.id, inv.strongest_stat, dat.emoji,
+        """SELECT inv.id, inv.strongest_stat, dat.emoji, inv.favourite,
                   inv.stat1name, inv.stat1value, inv.stat2name, inv.stat2value,
                   inv.stat3name, inv.stat3value,
                   (e.trinket_id IS NOT NULL) AS equipped
@@ -58,7 +58,7 @@ def get_inventory(authorization: Optional[str] = Header(None)):
            LEFT JOIN trinket_data dat ON dat.stat = inv.strongest_stat
            LEFT JOIN equipped_trinkets e ON e.trinket_id = inv.id AND e.user_id = inv.user_id
            WHERE inv.user_id = %s AND inv.active = 1
-           ORDER BY inv.created_at DESC, inv.id DESC""",
+           ORDER BY inv.favourite DESC, inv.created_at DESC, inv.id DESC""",
         (uid,),
     )
     trinkets = []
@@ -71,6 +71,7 @@ def get_inventory(authorization: Optional[str] = Header(None)):
                 stats.append({"key": key, "name": m.get("name") or key,
                               "unit": m.get("unit") or "", "value": float(val)})
         trinkets.append({"id": r["id"], "emoji": r["emoji"], "equipped": bool(r["equipped"]),
+                         "favourite": bool(r["favourite"]),
                          "strongest": r["strongest_stat"], "stats": stats})
     dust = _q("SELECT dust FROM currency_inventory WHERE user_id=%s", (uid,))
     return {"trinkets": trinkets, "dust": float(dust[0]["dust"]) if dust else 0,
@@ -85,7 +86,6 @@ class RecycleBody(BaseModel):
 def recycle(body: RecycleBody, authorization: Optional[str] = Header(None)):
     uid = auth(authorization)
     ids = list(set(body.ids))
-    marks = ",".join(["%s"] * len(ids))
     conn = _conn()
     try:
         with conn.cursor() as cur:
@@ -96,16 +96,17 @@ def recycle(body: RecycleBody, authorization: Optional[str] = Header(None)):
             recycled = 0
             if want:
                 m2 = ",".join(["%s"] * len(want))
+                # favourites are never recycled
                 cur.execute(
                     f"""SELECT id FROM trinket_inventory
-                        WHERE user_id=%s AND active=1 AND id IN ({m2}) FOR UPDATE""",
+                        WHERE user_id=%s AND active=1 AND favourite=0 AND id IN ({m2}) FOR UPDATE""",
                     (uid, *want),
                 )
                 ok = [r["id"] for r in cur.fetchall()]
                 if ok:
                     m3 = ",".join(["%s"] * len(ok))
                     cur.execute(
-                        f"UPDATE trinket_inventory SET active=0 WHERE user_id=%s AND active=1 AND id IN ({m3})",
+                        f"UPDATE trinket_inventory SET active=0 WHERE user_id=%s AND active=1 AND favourite=0 AND id IN ({m3})",
                         (uid, *ok),
                     )
                     recycled = cur.rowcount
@@ -117,12 +118,39 @@ def recycle(body: RecycleBody, authorization: Optional[str] = Header(None)):
                             (uid, gained, gained),
                         )
         conn.commit()
-    except Exception as e:
+    except Exception:
         conn.rollback()
-        import logging
         logging.exception("recycle failed")
-        raise HTTPException(500, f"{type(e).__name__}: {e}")
+        raise HTTPException(500, "Could not recycle trinkets")
     finally:
         conn.close()
     return {"recycled": recycled, "skipped": len(ids) - recycled,
             "dust_gained": recycled * RECYCLE_DUST}
+
+
+class FavBody(BaseModel):
+    ids: List[int] = Field(..., min_length=1, max_length=500)
+    favourite: bool
+
+
+@router.post("/favourite")
+def set_favourite(body: FavBody, authorization: Optional[str] = Header(None)):
+    uid = auth(authorization)
+    ids = list(set(body.ids))
+    marks = ",".join(["%s"] * len(ids))
+    conn = _conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE trinket_inventory SET favourite=%s WHERE user_id=%s AND active=1 AND id IN ({marks})",
+                (1 if body.favourite else 0, uid, *ids),
+            )
+            n = cur.rowcount
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        logging.exception("favourite failed")
+        raise HTTPException(500, "Could not update favourites")
+    finally:
+        conn.close()
+    return {"updated": n}
