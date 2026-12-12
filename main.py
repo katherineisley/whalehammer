@@ -407,6 +407,16 @@ def player(pid: int):
            WHERE pa.user_id = %s ORDER BY pa.unlocked_at DESC""",
         (pid,),
     )
+    locked_achievements = q(
+        """SELECT a.title, a.description
+           FROM achievements a
+           WHERE NOT EXISTS (
+               SELECT 1 FROM player_achievements pa
+               WHERE pa.achievement_id = a.id AND pa.user_id = %s
+           )
+           ORDER BY a.id""",
+        (pid,),
+    )
 
 
     ow_attrs = open_world_stats(int(p["level"]), p["class_key"] or "berserker", t, boss_rows[0]["total"])
@@ -441,6 +451,8 @@ def player(pid: int):
         "open_world_attributes": ow_attrs,
         "dungeon_attributes": dg_attrs,
         "achievements": achievements,
+        "locked_achievements": locked_achievements,
+    
     }
 
 #import traceback

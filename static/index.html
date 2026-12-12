@@ -673,6 +673,9 @@
       .ach .ib{width:36px;height:36px;font-size:20px;--c:var(--gold)}
       .ach b{display:block;font:10px 'Press Start 2P';color:var(--gold);line-height:1.6;margin-bottom:4px}
       .ach span{font-size:12px;color:var(--muted)}
+      .ach.locked{opacity:.55;filter:grayscale(1)}
+      .ach.locked b{color:var(--muted)}
+      .ach.locked .ib{--c:var(--muted)}
 
       @media(max-width:700px) {
          .row {
@@ -760,7 +763,7 @@
       /* names: class-berserker class-hunter class-guardian class-tactician
          stat-atk stat-dmg stat-hit stat-crit stat-def stat-hp stat-spd stat-stamina stat-xp
          stat-<any_other_stat_key>   icon-kills icon-damage icon-bosses icon-score icon-rank
-         icon-world icon-dungeon icon-trinket icon-expeditions icon-clears icon-attributes icon-logo */
+         icon-world icon-dungeon icon-trinket icon-expeditions icon-clears icon-attributes icon-logo icon-locked */
 
       const CC = { Berserker: '#d0687d', Hunter: '#5cc0b6', Guardian: '#9f8cf2', Tactician: '#d8a845' };
       const $ = s => document.querySelector(s);
@@ -796,6 +799,7 @@
          pawn: ['...##...', '..####..', '...##...', '..####..', '...##...', '..####..', '.######.', '.######.'],
          cross: ['...##...', '..#..#..', '.#.##.#.', '##.##.##', '##.##.##', '.#.##.#.', '..#..#..', '...##...'],
          star: ['...##...', '...##...', '########', '.######.', '..####..', '.##..##.', '##....##', '........'],
+         lock: ['..####..', '.#....#.', '.#....#.', '########', '########', '###..###', '########', '########'],
          cat: ['.#...#........', '.##.##........', '.#####........', '#######.......', '.#####.....#..', '...##.......#.', '..####.....#..', '..#####...#...', '..######..#...', '..######.#....']
       };
       function pxIcon(n) { const r = B[n] || B.gem; return `<svg class="ic" viewBox="0 0 ${r[0].length} ${r.length}" aria-hidden="true"><path fill="currentColor" d="${r.map((s, y) => [...s].map((c, x) => c === '#' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>` }
@@ -805,7 +809,8 @@
       const IC = {
          atk: ic('stat-atk', 'sword'), dmg: ic('stat-dmg', 'flame'), hp: ic('stat-hp', 'heart'), stam: ic('stat-stamina', 'bolt'), xp: ic('stat-xp', 'star'),
          kills: ic('icon-kills', 'skull'), damage: ic('icon-damage', 'flame'), boss: ic('icon-bosses', 'gem'), score: ic('icon-score', 'trophy'), rank: ic('icon-rank', 'trophy'),
-         world: ic('icon-world', 'map'), dungeon: ic('icon-dungeon', 'skull'), trinket: ic('icon-trinket', 'gem'), exped: ic('icon-expeditions', 'map'), clears: ic('icon-clears', 'trophy'), attrs: ic('icon-attributes', 'sword'), logo: ic('icon-logo', 'gem')
+         world: ic('icon-world', 'map'), dungeon: ic('icon-dungeon', 'skull'), trinket: ic('icon-trinket', 'gem'), exped: ic('icon-expeditions', 'map'), clears: ic('icon-clears', 'trophy'), attrs: ic('icon-attributes', 'sword'), logo: ic('icon-logo', 'gem'),
+         lock: ic('icon-locked', 'lock')
       };
       $('#logo').innerHTML = IC.logo;
       const CI = { Berserker: 'sword', Hunter: 'cross', Guardian: 'shield', Tactician: 'pawn' };
@@ -829,7 +834,8 @@
       const win = (i, t, b) => `<section class="win"><div class="wt"><span>${i}${t}</span><span><i></i><i></i></span></div><div class="wb">${b}</div></section>`;
       const fail = e => { $('#app').innerHTML = `<div class="paper err">${esc(e.message)}</div>` };
       let filter = 'All';
-      let BOOK = []; 
+      let BOOK = [];
+      let ACH = [];
       /* Rankings use the same cosmetics as the profile. If /api/rankings doesn't send them
          on each entry, they are read from that player's profile (cached) so they always match. */
       const PC = {};
@@ -860,6 +866,12 @@
       async function profile(id) {
          const d = await api('players/' + encodeURIComponent(id)), p = d.player, c = d.custom || {}, s = d.stats || {};
          const ach = d.achievements || [];
+         const lockedAch = d.locked_achievements || [];
+         const achItem = (a, locked) => `<div class="ach${locked ? ' locked' : ''}"><span class="ib">${locked ? IC.lock : IC.score}</span><div><b>${esc(a.title)}</b><span>${esc(a.description)}</span></div></div>`;
+         ACH = [
+            ach.map(a => achItem(a, false)).join('') || '<span class="muted">No achievements yet.</span>',
+            lockedAch.map(a => achItem(a, true)).join('') || '<span class="muted">Everything unlocked!</span>'
+         ];
          const sv = t => { const v = Math.round(Number(t.value) * 100) / 100; return t.unit === '%' ? `+${v}%` : `+${v} ${t.unit || ''}`.trim() };
          const al = (a, e) => (a || []).map(x => { const [f, fb, col] = attrIcon(x.label); const v = Math.round(Number(x.value) * 10) / 10; return `<div class="attr" style="--c:${col}"><span class="ib">${ic(f, fb)}</span><span>${esc(x.label)}</span><span class="dots"></span><b>${num(v)}${x.unit ? (x.unit === '%' ? '%' : ' ' + esc(x.unit)) : ''}</b></div>` }).join('') || `<span class="muted">${e}</span>`;
          const ac = accent(c.accent, p.class);
@@ -896,7 +908,7 @@ ${c.bio ? `<p class="muted" style="margin:0 0 8px">${esc(c.bio)}</p>` : ''}
 <div class="two">${win(IC.world, 'Open World Attributes', `<div class="attrs">${al(d.open_world_attributes, 'No attributes yet.')}</div>`)}${win(IC.dungeon, 'Dungeon Attributes', `<div class="attrs">${al(d.dungeon_attributes, 'No attributes yet.')}</div>`)}</div>
 <div class="two">${win(IC.world, 'Open World', list(ow, 'No open world stats recorded.'))}${win(IC.dungeon, 'Dungeons', list(ds, 'Dungeon stats will appear here.'))}</div>
 ${win(IC.clears, 'Dungeon Clears', `<div class="tabs">${best.map((b, i) => `<button class="tab ${i ? '' : 'on'}" data-book="${i}">${esc(b.dungeon)}</button>`).join('') || '<span class="muted">No dungeon clears recorded.</span>'}</div><div id="book">${pages[0] || ''}</div>`)}
-${win(IC.score, 'Achievements', `<div class="achlist">${ach.map(a => `<div class="ach"><span class="ib">${IC.score}</span><div><b>${esc(a.title)}</b><span>${esc(a.description)}</span></div></div>`).join('') || '<span class="muted">No achievements yet.</span>'}</div>`)}
+${win(IC.score, 'Achievements', `<div class="tabs"><button class="tab on" data-ach="0">Unlocked (${ach.length})</button><button class="tab" data-ach="1">Locked (${lockedAch.length})</button></div><div class="achlist" id="achlist">${ACH[0]}</div>`)}
 <div class="two">${win(clsIcon(p.class, p.class_icon), 'Class Notes', `<div class="equip" style="border-color:${cc}"><span class="ib" style="--c:${cc}">${clsIcon(p.class, p.class_icon)}</span><b>${esc(p.class || 'Adventurer')}</b></div><span class="muted">${esc(String(p.class_description || 'No class description available.').replace(/<a?:[a-zA-Z0-9_]+:\d+>/g, '').replace(/^>\s?/gm, '').replace(/^#{1,6}\s?/gm, '').trim()).replace(/\n/g, '<br>')}</span>`)}
 ${win(IC.trinket, 'Trinket', `<div class="equip"><span class="ib">${IC.trinket}</span><b>${esc(pretty(String(tn)))}</b></div>${tr.map(t => `<div class="line"><span class="muted">${esc(t.name)}</span><b style="color:var(--teal)">${esc(sv(t))}</b></div>`).join('') || '<span class="muted">No trinket stats recorded.</span>'}`)}</div>
 ${win(IC.exped, 'Recent Expeditions', (d.runs || []).map(r => `<div class="line"><span>${esc(r.dungeon)} <span class="muted">· ${esc(r.class || '')} · ${esc(r.outcome || '')} · ${r.rounds_used ?? '-'} rounds</span></span><b class="score">${num(r.score)}</b></div>`).join('') || '<span class="muted">Nothing recorded.</span>')}</div>`;
@@ -926,6 +938,13 @@ ${win(IC.exped, 'Recent Expeditions', (d.runs || []).map(r => `<div class="line"
             document.querySelectorAll('.tab[data-book]').forEach(x => x.classList.toggle('on', x === tab));
             const book = $('#book');
             if (book) book.innerHTML = BOOK[Number(tab.dataset.book)] || '';
+         }
+
+         const at = e.target.closest('.tab[data-ach]');
+         if (at) {
+            at.parentElement.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === at));
+            const list = $('#achlist');
+            if (list) { list.innerHTML = ACH[Number(at.dataset.ach)] || ''; list.scrollTop = 0; }
          }
       });
       addEventListener('hashchange', route); route();
